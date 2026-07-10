@@ -1,0 +1,6 @@
+{
+  "name": "Portfolio Optimizer",
+  "description": "Adaptive Risk-Aware Portfolio Optimization using a 0/1 Knapsack Dynamic Programming solver, linear expected return modeling, sector concentration auditing, and market systematic shock simulations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

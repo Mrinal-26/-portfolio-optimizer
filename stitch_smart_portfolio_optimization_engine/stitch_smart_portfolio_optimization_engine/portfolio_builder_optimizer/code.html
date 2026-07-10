@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>QuantAI Pro - Portfolio Builder</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&amp;display=swap" rel="stylesheet"/>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    /* Custom Scrollbar for High-Density UI */
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: #0e0e10; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 2px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
+
+    @keyframes pulse-gold {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+    .animate-pulse-gold {
+      animation: pulse-gold 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(8px);
+    }
+  </style>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+                  "on-secondary": "#213145",
+                  "inverse-on-surface": "#303032",
+                  "secondary-fixed": "#d3e4fe",
+                  "secondary-fixed-dim": "#b7c8e1",
+                  "tertiary": "#ffb95f",
+                  "on-secondary-fixed": "#0b1c30",
+                  "error-container": "#93000a",
+                  "surface-container-low": "#1b1b1d",
+                  "inverse-surface": "#e4e2e4",
+                  "surface-container": "#1f1f21",
+                  "primary": "#bec6e0",
+                  "on-primary-fixed-variant": "#3f465c",
+                  "surface-container-high": "#2a2a2b",
+                  "on-background": "#e4e2e4",
+                  "on-primary-fixed": "#131b2e",
+                  "primary-fixed": "#dae2fd",
+                  "on-error": "#690005",
+                  "outline-variant": "#45464d",
+                  "error": "#ffb4ab",
+                  "primary-container": "#0f172a",
+                  "on-error-container": "#ffdad6",
+                  "secondary-container": "#3a4a5f",
+                  "tertiary-fixed-dim": "#ffb95f",
+                  "inverse-primary": "#565e74",
+                  "on-surface": "#e4e2e4",
+                  "background": "#131315",
+                  "secondary": "#b7c8e1",
+                  "on-primary-container": "#798098",
+                  "outline": "#909097",
+                  "surface-container-highest": "#353436",
+                  "tertiary-fixed": "#ffddb8",
+                  "on-tertiary": "#472a00",
+                  "surface-container-lowest": "#0e0e10",
+                  "surface-dim": "#131315",
+                  "on-tertiary-container": "#b47300",
+                  "on-tertiary-fixed-variant": "#653e00",
+                  "primary-fixed-dim": "#bec6e0",
+                  "on-tertiary-fixed": "#2a1700",
+                  "surface-bright": "#39393b",
+                  "on-secondary-fixed-variant": "#38485d",
+                  "tertiary-container": "#251400",
+                  "surface-tint": "#bec6e0",
+                  "surface-variant": "#353436",
+                  "on-primary": "#283044",
+                  "on-surface-variant": "#c6c6cd",
+                  "surface": "#131315",
+                  "on-secondary-container": "#a9bad3"
+          },
+          "borderRadius": {
+                  "DEFAULT": "0.125rem",
+                  "lg": "0.25rem",
+                  "xl": "0.5rem",
+                  "full": "0.75rem"
+          },
+          "spacing": {
+                  "lg": "24px",
+                  "margin": "24px",
+                  "base": "4px",
+                  "gutter": "20px",
+                  "sm": "8px",
+                  "xs": "4px",
+                  "md": "16px",
+                  "xl": "48px"
+          },
+          "fontFamily": {
+                  "data-tabular": ["JetBrains Mono"],
+                  "display-lg": ["Inter"],
+                  "headline-md": ["Inter"],
+                  "body-md": ["Inter"],
+                  "body-sm": ["Inter"],
+                  "label-caps": ["Inter"],
+                  "headline-sm": ["Inter"]
+          },
+          "fontSize": {
+                  "data-tabular": ["14px", {"lineHeight": "20px", "letterSpacing": "-0.01em", "fontWeight": "500"}],
+                  "display-lg": ["48px", {"lineHeight": "1.1", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                  "headline-md": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                  "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                  "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                  "label-caps": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "700"}],
+                  "headline-sm": ["18px", {"lineHeight": "28px", "fontWeight": "600"}]
+          }
+        },
+      },
+    }
+  </script>
+</head>
+<body class="bg-background text-on-surface selection:bg-primary-container selection:text-primary">
+<!-- SideNavBar (Authority: JSON) -->
+<aside class="w-72 h-screen fixed left-0 top-0 bg-surface-container-lowest dark:bg-surface-container-lowest border-r border-outline-variant flex flex-col h-full p-md z-50">
+<div class="mb-xl px-sm">
+<div class="font-headline-md text-headline-md font-bold text-primary dark:text-primary-fixed-dim">QuantAI Pro</div>
+<div class="text-on-surface-variant text-body-sm">Institutional Grade</div>
+</div>
+<nav class="flex-1 space-y-1">
+<!-- Active navigation item logic applied to Portfolio Builder -->
+<a class="flex items-center px-sm py-md font-label-caps text-label-caps text-on-surface-variant hover:bg-surface-container-high transition-colors duration-200 active:scale-95 transition-transform" href="#">
+<span class="material-symbols-outlined mr-md">dashboard</span> Dashboard
+      </a>
+<a class="flex items-center px-sm py-md font-label-caps text-label-caps bg-secondary-container dark:bg-secondary-container text-on-secondary-container font-semibold rounded-lg transition-colors duration-200 active:scale-95 transition-transform" href="#">
+<span class="material-symbols-outlined mr-md">account_balance_wallet</span> Portfolio Builder
+      </a>
+<a class="flex items-center px-sm py-md font-label-caps text-label-caps text-on-surface-variant hover:bg-surface-container-high transition-colors duration-200 active:scale-95 transition-transform" href="#">
+<span class="material-symbols-outlined mr-md">query_stats</span> Risk Simulator
+      </a>
+<a class="flex items-center px-sm py-md font-label-caps text-label-caps text-on-surface-variant hover:bg-surface-container-high transition-colors duration-200 active:scale-95 transition-transform" href="#">
+<span class="material-symbols-outlined mr-md">auto_graph</span> Predictive Analytics
+      </a>
+<a class="flex items-center px-sm py-md font-label-caps text-label-caps text-on-surface-variant hover:bg-surface-container-high transition-colors duration-200 active:scale-95 transition-transform" href="#">
+<span class="material-symbols-outlined mr-md">description</span> ESG/Reporting
+      </a>
+</nav>
+<div class="mt-auto space-y-1 border-t border-outline-variant pt-md">
+<button class="w-full mb-md py-md bg-on-background text-background font-bold rounded-lg hover:opacity-90 active:scale-95 transition-all">
+        New Portfolio
+      </button>
+<a class="flex items-center px-sm py-md font-label-caps text-label-caps text-on-surface-variant hover:bg-surface-container-high transition-colors duration-200" href="#">
+<span class="material-symbols-outlined mr-md">settings</span> Settings
+      </a>
+<a class="flex items-center px-sm py-md font-label-caps text-label-caps text-on-surface-variant hover:bg-surface-container-high transition-colors duration-200" href="#">
+<span class="material-symbols-outlined mr-md">help</span> Support
+      </a>
+<div class="flex items-center gap-sm mt-md px-sm">
+<img alt="User profile photo" class="w-10 h-10 rounded-full border border-outline-variant" data-alt="Close-up portrait of a professional male quantitative financial analyst in his late 30s, wearing a charcoal grey suit and glasses. He is looking directly into the camera with a confident, calm expression. The lighting is soft and corporate, set against a blurred high-tech trading floor background with dark navy and slate blue tones to maintain brand cohesion." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDgU8ewfu0gmYtVmy55PlG13sbV4Ai4cIE1tMjFfoyTdoWOOFbK0XrALWXHIX5Bdo-KDVTPM2k0tXVnERCELfuBkw2jV_TC1aql-FcVI4CMbwoLzOkJwqNmpjCyqpJM8T31CTgFzBlvhI7RN4KTpTO-2efQHsZgd26TYxsVBTf73cpfli5SnqL1PWn3JlR1oXBpLTV94Ug32ZIPuDklW_YWBhf-Mqpv7WxBLavC9Y2yEeuKCuRI8sPq4dnPBrcAbKNh6oOColzXF_Q"/>
+<div>
+<div class="text-body-sm font-semibold text-on-surface">Alex Chen</div>
+<div class="text-[10px] text-on-surface-variant uppercase tracking-widest">Senior Portfolio Manager</div>
+</div>
+</div>
+</div>
+</aside>
+<!-- TopAppBar (Authority: JSON) -->
+<header class="fixed top-0 right-0 w-[calc(100%-288px)] h-16 bg-surface dark:bg-surface flex justify-between items-center px-lg z-40 border-b border-outline-variant">
+<div class="flex items-center gap-xl">
+<div class="font-headline-sm text-headline-sm font-semibold text-on-surface">Portfolio Optimizer</div>
+<div class="flex gap-lg font-body-sm text-body-sm">
+<span class="text-primary font-bold border-b-2 border-primary pb-1">Budget: $2.4M</span>
+<span class="text-on-surface-variant hover:text-primary transition-colors cursor-pointer">Utilized: 84%</span>
+<span class="text-on-surface-variant hover:text-primary transition-colors cursor-pointer">Exp. Return: 12.4%</span>
+<span class="text-on-surface-variant hover:text-primary transition-colors cursor-pointer">Liquidity: 92/100</span>
+</div>
+</div>
+<div class="flex items-center gap-md">
+<div class="flex bg-surface-container-high rounded-full px-md py-1 border border-outline-variant mr-md">
+<span class="material-symbols-outlined text-on-surface-variant mr-sm">search</span>
+<input class="bg-transparent border-none focus:ring-0 text-body-sm w-48 text-on-surface placeholder:text-on-surface-variant" placeholder="Search instruments..." type="text"/>
+</div>
+<button class="px-md py-1 bg-primary text-on-primary font-bold text-body-sm rounded hover:opacity-90 active:opacity-80 transition-all">Quick Optimize</button>
+<button class="px-md py-1 border border-outline text-on-surface-variant font-bold text-body-sm rounded hover:text-on-surface active:opacity-80 transition-all">Aggressive Profile</button>
+<div class="flex gap-sm ml-md">
+<span class="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-primary transition-colors">notifications</span>
+<span class="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-primary transition-colors">account_circle</span>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="ml-72 pt-16 h-screen flex overflow-hidden">
+<!-- Left Panel: Input Constraints -->
+<section class="w-80 h-full border-r border-outline-variant bg-surface p-lg flex flex-col gap-lg shrink-0">
+<div class="flex items-center justify-between">
+<h2 class="font-label-caps text-label-caps text-on-surface-variant uppercase tracking-widest">Input Constraints</h2>
+<span class="material-symbols-outlined text-primary text-sm">tune</span>
+</div>
+<div class="space-y-md">
+<div>
+<label class="block text-[10px] text-on-surface-variant font-bold uppercase mb-xs">Total Budget (USD)</label>
+<div class="relative">
+<span class="absolute left-sm top-1/2 -translate-y-1/2 text-on-surface-variant font-data-tabular">$</span>
+<input class="w-full bg-surface-container-high border-outline-variant focus:border-primary text-on-surface font-data-tabular text-data-tabular pl-lg rounded" type="text" value="100,000"/>
+</div>
+</div>
+<div>
+<div class="flex justify-between mb-xs">
+<label class="block text-[10px] text-on-surface-variant font-bold uppercase">Max Risk Tolerance</label>
+<span class="text-data-tabular text-tertiary">4 / 10</span>
+</div>
+<input class="w-full accent-tertiary bg-surface-container-high h-1 rounded-full appearance-none cursor-pointer" max="10" min="1" type="range" value="4"/>
+</div>
+<div>
+<label class="block text-[10px] text-on-surface-variant font-bold uppercase mb-xs">Investor Profile</label>
+<div class="grid grid-cols-1 gap-sm">
+<button class="flex items-center justify-between p-sm border border-outline-variant rounded hover:border-primary group transition-colors">
+<span class="text-body-sm">Conservative</span>
+<span class="material-symbols-outlined text-sm opacity-0 group-hover:opacity-100">radio_button_unchecked</span>
+</button>
+<button class="flex items-center justify-between p-sm border border-primary bg-primary-container rounded transition-colors">
+<span class="text-body-sm text-primary">Moderate</span>
+<span class="material-symbols-outlined text-sm text-primary">check_circle</span>
+</button>
+<button class="flex items-center justify-between p-sm border border-outline-variant rounded hover:border-primary group transition-colors">
+<span class="text-body-sm">Aggressive</span>
+<span class="material-symbols-outlined text-sm opacity-0 group-hover:opacity-100">radio_button_unchecked</span>
+</button>
+</div>
+</div>
+</div>
+<div class="mt-auto border-t border-outline-variant pt-lg">
+<div class="flex items-center gap-sm text-on-surface-variant mb-md">
+<span class="material-symbols-outlined text-sm">info</span>
+<p class="text-[11px] leading-relaxed italic">Algorithmic constraints are recalculated in real-time as you modify inputs.</p>
+</div>
+<button class="w-full py-md bg-on-background text-background font-bold text-label-caps rounded flex items-center justify-center gap-sm">
+          RESET PARAMETERS
+        </button>
+</div>
+</section>
+<!-- Center Workspace: Available Investments -->
+<section class="flex-1 h-full bg-background flex flex-col p-lg overflow-y-auto">
+<div class="flex items-center justify-between mb-lg">
+<div>
+<h1 class="font-headline-sm text-headline-sm text-on-surface mb-xs">Portfolio Workspace</h1>
+<p class="text-body-sm text-on-surface-variant">Select instruments for DP optimization.</p>
+</div>
+<div class="flex gap-sm">
+<button class="p-base bg-surface-container-high rounded border border-outline-variant"><span class="material-symbols-outlined text-on-surface-variant">filter_list</span></button>
+<button class="p-base bg-surface-container-high rounded border border-outline-variant"><span class="material-symbols-outlined text-on-surface-variant">view_module</span></button>
+</div>
+</div>
+<!-- Budget Utilization Meter -->
+<div class="bg-surface-container p-md border border-outline-variant rounded-xl mb-xl">
+<div class="flex justify-between items-center mb-sm">
+<span class="font-label-caps text-label-caps text-on-surface-variant uppercase">Current Budget Utilization</span>
+<span class="font-data-tabular text-data-tabular text-primary">84.2% — $84,200 / $100,000</span>
+</div>
+<div class="w-full h-3 bg-surface-container-highest rounded-full overflow-hidden border border-outline-variant">
+<div class="h-full bg-primary rounded-full relative" style="width: 84.2%">
+<div class="absolute inset-0 bg-white/20 animate-pulse-gold"></div>
+</div>
+</div>
+</div>
+<!-- Available Investments Table -->
+<div class="flex-1 overflow-hidden border border-outline-variant rounded-xl flex flex-col bg-surface">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead class="bg-surface-container-low border-b border-outline-variant sticky top-0 z-10">
+<tr>
+<th class="px-md py-sm font-label-caps text-label-caps text-on-surface-variant">Asset Class</th>
+<th class="px-md py-sm font-label-caps text-label-caps text-on-surface-variant">Ticker</th>
+<th class="px-md py-sm font-label-caps text-label-caps text-on-surface-variant text-right">Cost (Unit)</th>
+<th class="px-md py-sm font-label-caps text-label-caps text-on-surface-variant text-right">Exp. Return</th>
+<th class="px-md py-sm font-label-caps text-label-caps text-on-surface-variant text-right">Risk Score</th>
+<th class="px-md py-sm font-label-caps text-label-caps text-on-surface-variant text-center">Action</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant">
+<!-- Row 1 -->
+<tr class="hover:bg-surface-container-high transition-colors">
+<td class="px-md py-md">
+<div class="flex items-center gap-xs">
+<span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+<span class="text-body-sm font-medium">Equities</span>
+</div>
+</td>
+<td class="px-md py-md font-data-tabular text-data-tabular text-on-surface">NVDA.US</td>
+<td class="px-md py-md font-data-tabular text-data-tabular text-right">$942.30</td>
+<td class="px-md py-md font-data-tabular text-data-tabular text-right text-emerald-400">+18.4%</td>
+<td class="px-md py-md text-right">
+<span class="px-sm py-0.5 bg-orange-500/10 text-orange-400 text-[10px] font-bold uppercase rounded border border-orange-500/20">High</span>
+</td>
+<td class="px-md py-md text-center">
+<button class="material-symbols-outlined text-primary hover:scale-110 transition-transform">add_circle</button>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-surface-container-high transition-colors">
+<td class="px-md py-md">
+<div class="flex items-center gap-xs">
+<span class="w-2 h-2 rounded-full bg-blue-500"></span>
+<span class="text-body-sm font-medium">Fixed Income</span>
+</div>
+</td>
+<td class="px-md py-md font-data-tabular text-data-tabular text-on-surface">TLT.US</td>
+<td class="px-md py-md font-data-tabular text-data-tabular text-right">$92.15</td>
+<td class="px-md py-md font-data-tabular text-data-tabular text-right text-emerald-400">+4.2%</td>
+<td class="px-md py-md text-right">
+<span class="px-sm py-0.5 bg-emerald-500/10 text-emerald-400 text-[10px] font-bold uppercase rounded border border-emerald-500/20">Low</span>
+</td>
+<td class="px-md py-md text-center">
+<button class="material-symbols-outlined text-error hover:scale-110 transition-transform">remove_circle</button>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-surface-container-high transition-colors">
+<td class="px-md py-md">
+<div class="flex items-center gap-xs">
+<span class="w-2 h-2 rounded-full bg-purple-500"></span>
+<span class="text-body-sm font-medium">Crypto</span>
+</div>
+</td>
+<td class="px-md py-md font-data-tabular text-data-tabular text-on-surface">BTC.X</td>
+<td class="px-md py-md font-data-tabular text-data-tabular text-right">$64,201.00</td>
+<td class="px-md py-md font-data-tabular text-data-tabular text-right text-emerald-400">+25.8%</td>
+<td class="px-md py-md text-right">
+<span class="px-sm py-0.5 bg-rose-500/10 text-rose-400 text-[10px] font-bold uppercase rounded border border-rose-500/20">Critical</span>
+</td>
+<td class="px-md py-md text-center">
+<button class="material-symbols-outlined text-primary hover:scale-110 transition-transform">add_circle</button>
+</td>
+</tr>
+<!-- Row 4 -->
+<tr class="hover:bg-surface-container-high transition-colors">
+<td class="px-md py-md">
+<div class="flex items-center gap-xs">
+<span class="w-2 h-2 rounded-full bg-yellow-500"></span>
+<span class="text-body-sm font-medium">Commodities</span>
+</div>
+</td>
+<td class="px-md py-md font-data-tabular text-data-tabular text-on-surface">GC.F</td>
+<td class="px-md py-md font-data-tabular text-data-tabular text-right">$2,342.10</td>
+<td class="px-md py-md font-data-tabular text-data-tabular text-right text-emerald-400">+7.1%</td>
+<td class="px-md py-md text-right">
+<span class="px-sm py-0.5 bg-blue-500/10 text-blue-400 text-[10px] font-bold uppercase rounded border border-blue-500/20">Medium</span>
+</td>
+<td class="px-md py-md text-center">
+<button class="material-symbols-outlined text-primary hover:scale-110 transition-transform">add_circle</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="mt-xl flex justify-center">
+<button class="px-xl py-lg bg-tertiary text-on-tertiary font-headline-sm text-headline-sm rounded-xl shadow-[0_0_20px_rgba(245,158,11,0.2)] hover:shadow-[0_0_30px_rgba(245,158,11,0.4)] active:scale-95 transition-all flex items-center gap-md border border-tertiary-fixed">
+<span class="material-symbols-outlined">memory</span>
+          Run Knapsack Optimization
+        </button>
+</div>
+</section>
+<!-- Right Panel: Optimal Selection Results -->
+<aside class="w-[340px] h-full border-l border-outline-variant bg-surface-container-lowest p-lg overflow-y-auto">
+<h2 class="font-label-caps text-label-caps text-on-surface-variant uppercase tracking-widest mb-lg flex items-center justify-between">
+        Optimal Selection
+        <span class="px-sm py-0.5 bg-primary/20 text-primary text-[9px] rounded">DP-SOLVER V2.4</span>
+</h2>
+<div class="space-y-lg">
+<!-- Summary Card -->
+<div class="glass-card p-md border border-outline-variant rounded-lg">
+<div class="flex flex-col gap-sm">
+<div class="flex justify-between items-end">
+<span class="text-body-sm text-on-surface-variant">Best Combination Cost</span>
+<span class="text-headline-sm font-data-tabular text-on-surface">$98,422.40</span>
+</div>
+<div class="flex justify-between items-end">
+<span class="text-body-sm text-on-surface-variant">Expected Profit (Annual)</span>
+<span class="text-headline-sm font-data-tabular text-emerald-400">+$12,408.15</span>
+</div>
+<div class="h-px bg-outline-variant my-xs"></div>
+<div class="flex justify-between items-center">
+<span class="text-body-sm text-on-surface-variant">Solver Efficiency</span>
+<span class="text-body-sm font-data-tabular text-tertiary">99.8%</span>
+</div>
+</div>
+</div>
+<!-- Selected Items List -->
+<div class="space-y-sm">
+<p class="font-label-caps text-label-caps text-on-surface-variant uppercase mb-sm">Allocated Assets</p>
+<div class="flex items-center justify-between p-sm border-l-2 border-emerald-500 bg-surface-container-high rounded-r">
+<div>
+<div class="text-body-sm font-semibold">NVDA.US</div>
+<div class="text-[10px] text-on-surface-variant uppercase">42 Units</div>
+</div>
+<div class="text-right">
+<div class="text-data-tabular text-on-surface">$39,576.60</div>
+<div class="text-[10px] text-emerald-400 font-bold">+18.4%</div>
+</div>
+</div>
+<div class="flex items-center justify-between p-sm border-l-2 border-blue-500 bg-surface-container-high rounded-r">
+<div>
+<div class="text-body-sm font-semibold">TLT.US</div>
+<div class="text-[10px] text-on-surface-variant uppercase">480 Units</div>
+</div>
+<div class="text-right">
+<div class="text-data-tabular text-on-surface">$44,232.00</div>
+<div class="text-[10px] text-emerald-400 font-bold">+4.2%</div>
+</div>
+</div>
+<div class="flex items-center justify-between p-sm border-l-2 border-yellow-500 bg-surface-container-high rounded-r">
+<div>
+<div class="text-body-sm font-semibold">GC.F</div>
+<div class="text-[10px] text-on-surface-variant uppercase">6 Units</div>
+</div>
+<div class="text-right">
+<div class="text-data-tabular text-on-surface">$14,052.60</div>
+<div class="text-[10px] text-emerald-400 font-bold">+7.1%</div>
+</div>
+</div>
+</div>
+<!-- Optimization Chart Placeholder -->
+<div class="mt-xl h-48 relative border border-outline-variant rounded-xl overflow-hidden bg-surface-container">
+
+<div class="absolute inset-0 flex flex-col items-center justify-center p-md text-center">
+<span class="material-symbols-outlined text-primary mb-sm">analytics</span>
+<p class="text-label-caps font-bold text-on-surface uppercase mb-xs">Risk-Return Frontier</p>
+<p class="text-[10px] text-on-surface-variant">Live computational mapping of your selected portfolio vs benchmark.</p>
+</div>
+</div>
+<button class="w-full py-md border-2 border-primary text-primary font-bold text-label-caps rounded-lg hover:bg-primary-container transition-all active:scale-95">
+          GENERATE FULL PROSPECTUS
+        </button>
+</div>
+</aside>
+</main>
+<!-- Interactive JavaScript for micro-interactions -->
+<script>
+    // Simple interactions for range inputs and row hovers
+    const range = document.querySelector('input[type="range"]');
+    const riskDisplay = document.querySelector('.text-tertiary');
+    
+    range?.addEventListener('input', (e) => {
+      riskDisplay.textContent = `${e.target.value} / 10`;
+    });
+
+    // Button active state simulation
+    const buttons = document.querySelectorAll('button');
+    buttons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        btn.classList.add('opacity-70');
+        setTimeout(() => btn.classList.remove('opacity-70'), 150);
+      });
+    });
+  </script>
+</body></html>

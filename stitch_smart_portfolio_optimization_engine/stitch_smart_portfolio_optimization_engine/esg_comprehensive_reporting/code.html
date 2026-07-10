@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        body {
+            background-color: #020617; /* Floor Level 0 */
+            color: #e4e2e4;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(8px);
+            border: 1px solid #1e293b;
+        }
+        .bento-grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 20px;
+        }
+        .status-pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        /* Custom scrollbar for deep navy theme */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #020617; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #334155; }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "on-secondary": "#213145",
+                      "inverse-on-surface": "#303032",
+                      "secondary-fixed": "#d3e4fe",
+                      "secondary-fixed-dim": "#b7c8e1",
+                      "tertiary": "#ffb95f",
+                      "on-secondary-fixed": "#0b1c30",
+                      "error-container": "#93000a",
+                      "surface-container-low": "#1b1b1d",
+                      "inverse-surface": "#e4e2e4",
+                      "surface-container": "#1f1f21",
+                      "primary": "#bec6e0",
+                      "on-primary-fixed-variant": "#3f465c",
+                      "surface-container-high": "#2a2a2b",
+                      "on-background": "#e4e2e4",
+                      "on-primary-fixed": "#131b2e",
+                      "primary-fixed": "#dae2fd",
+                      "on-error": "#690005",
+                      "outline-variant": "#45464d",
+                      "error": "#ffb4ab",
+                      "primary-container": "#0f172a",
+                      "on-error-container": "#ffdad6",
+                      "secondary-container": "#3a4a5f",
+                      "tertiary-fixed-dim": "#ffb95f",
+                      "inverse-primary": "#565e74",
+                      "on-surface": "#e4e2e4",
+                      "background": "#131315",
+                      "secondary": "#b7c8e1",
+                      "on-primary-container": "#798098",
+                      "outline": "#909097",
+                      "surface-container-highest": "#353436",
+                      "tertiary-fixed": "#ffddb8",
+                      "on-tertiary": "#472a00",
+                      "surface-container-lowest": "#0e0e10",
+                      "surface-dim": "#131315",
+                      "on-tertiary-container": "#b47300",
+                      "on-tertiary-fixed-variant": "#653e00",
+                      "primary-fixed-dim": "#bec6e0",
+                      "on-tertiary-fixed": "#2a1700",
+                      "surface-bright": "#39393b",
+                      "on-secondary-fixed-variant": "#38485d",
+                      "tertiary-container": "#251400",
+                      "surface-tint": "#bec6e0",
+                      "surface-variant": "#353436",
+                      "on-primary": "#283044",
+                      "on-surface-variant": "#c6c6cd",
+                      "surface": "#131315",
+                      "on-secondary-container": "#a9bad3"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.125rem",
+                      "lg": "0.25rem",
+                      "xl": "0.5rem",
+                      "full": "0.75rem"
+              },
+              "spacing": {
+                      "lg": "24px",
+                      "margin": "24px",
+                      "base": "4px",
+                      "gutter": "20px",
+                      "sm": "8px",
+                      "xs": "4px",
+                      "md": "16px",
+                      "xl": "48px"
+              },
+              "fontFamily": {
+                      "data-tabular": ["JetBrains Mono"],
+                      "display-lg": ["Inter"],
+                      "headline-md": ["Inter"],
+                      "body-md": ["Inter"],
+                      "body-sm": ["Inter"],
+                      "label-caps": ["Inter"],
+                      "headline-sm": ["Inter"]
+              },
+              "fontSize": {
+                      "data-tabular": ["14px", {"lineHeight": "20px", "letterSpacing": "-0.01em", "fontWeight": "500"}],
+                      "display-lg": ["48px", {"lineHeight": "1.1", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                      "headline-md": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                      "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                      "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                      "label-caps": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "700"}],
+                      "headline-sm": ["18px", {"lineHeight": "28px", "fontWeight": "600"}]
+              }
+            },
+          },
+        }
+    </script>
+</head>
+<body class="dark overflow-hidden">
+<!-- SideNavBar Shell -->
+<aside class="w-72 h-screen fixed left-0 top-0 bg-surface-container-lowest border-r border-outline-variant flex flex-col p-md z-50">
+<div class="mb-xl px-sm">
+<h1 class="font-headline-md text-headline-md font-bold text-primary">QuantAI Pro</h1>
+<p class="font-label-caps text-label-caps text-on-surface-variant opacity-70">Institutional Grade</p>
+</div>
+<nav class="flex-1 space-y-2">
+<!-- Active Tab: ESG/Reporting -->
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:bg-surface-container-high transition-colors duration-200 group" href="#">
+<span class="material-symbols-outlined group-hover:text-primary">dashboard</span>
+<span class="font-label-caps text-label-caps">Dashboard</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:bg-surface-container-high transition-colors duration-200 group" href="#">
+<span class="material-symbols-outlined group-hover:text-primary">account_balance_wallet</span>
+<span class="font-label-caps text-label-caps">Portfolio Builder</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:bg-surface-container-high transition-colors duration-200 group" href="#">
+<span class="material-symbols-outlined group-hover:text-primary">query_stats</span>
+<span class="font-label-caps text-label-caps">Risk Simulator</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:bg-surface-container-high transition-colors duration-200 group" href="#">
+<span class="material-symbols-outlined group-hover:text-primary">auto_graph</span>
+<span class="font-label-caps text-label-caps">Predictive Analytics</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm bg-secondary-container text-on-secondary-container font-semibold rounded-lg transition-colors duration-200" href="#">
+<span class="material-symbols-outlined">description</span>
+<span class="font-label-caps text-label-caps">ESG/Reporting</span>
+</a>
+</nav>
+<button class="mt-md w-full py-md px-lg bg-primary text-on-primary font-bold rounded-lg active:scale-95 transition-transform flex items-center justify-center gap-sm">
+<span class="material-symbols-outlined">add</span>
+            New Portfolio
+        </button>
+<div class="mt-auto border-t border-outline-variant pt-md space-y-2">
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:bg-surface-container-high transition-colors duration-200" href="#">
+<span class="material-symbols-outlined">settings</span>
+<span class="font-label-caps text-label-caps">Settings</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:bg-surface-container-high transition-colors duration-200" href="#">
+<span class="material-symbols-outlined">help</span>
+<span class="font-label-caps text-label-caps">Support</span>
+</a>
+<div class="flex items-center gap-sm mt-md px-md">
+<div class="w-8 h-8 rounded-full bg-secondary-container flex items-center justify-center overflow-hidden">
+<img alt="User profile photo" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBd6STVnOxPhLO-uSPglI1enOecD9vOB4J5h9uQx8Sqt6s7pt0lrAL2lvUVV0_62bweghOLQyfwaA6VteBc_9iJ6knh6gsTkyRQ-emaSNd9WTWC84KaeoClliFCTJLMMEpVK1W8MUSnwOTbHu2iLsFkYasLCEnj1DDejk4ddbeQlbfgM3UMwtnmTk4-A_b051aPcXYaOEXiwQ6vxKVbileKC1KfV9RPD1HilDNi_qugAqml6ZLCbRsaN1lnvqFeslMLF4Pi8iNBibk"/>
+</div>
+<div class="flex-1 min-w-0">
+<p class="text-body-sm font-semibold truncate">Senior Analyst</p>
+</div>
+</div>
+</div>
+</aside>
+<!-- TopAppBar Shell -->
+<header class="fixed top-0 right-0 w-[calc(100%-288px)] h-16 bg-surface border-b border-outline-variant flex justify-between items-center px-lg z-40">
+<div class="flex items-center gap-xl">
+<span class="font-headline-sm text-headline-sm font-semibold text-on-surface">Portfolio Optimizer</span>
+<nav class="hidden md:flex gap-lg items-center">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Budget: <span class="text-on-surface font-semibold">$2.4M</span></span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Utilized: <span class="text-on-surface font-semibold">84%</span></span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Exp. Return: <span class="text-primary font-bold">12.4%</span></span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Liquidity: <span class="text-on-surface font-semibold">92/100</span></span>
+</nav>
+</div>
+<div class="flex items-center gap-md">
+<button class="px-md py-sm bg-surface-container-high text-on-surface-variant font-semibold rounded hover:text-primary transition-colors active:opacity-80">Aggressive Profile</button>
+<button class="px-md py-sm bg-primary text-on-primary font-bold rounded hover:opacity-90 transition-all active:scale-95">Quick Optimize</button>
+<div class="flex items-center gap-sm ml-md border-l border-outline-variant pl-md">
+<span class="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-primary">notifications</span>
+<span class="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-primary">account_circle</span>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="fixed top-16 right-0 w-[calc(100%-288px)] h-[calc(100vh-64px)] overflow-y-auto p-lg bg-surface">
+<div class="max-w-[1440px] mx-auto">
+<div class="bento-grid">
+<!-- ESG Overview Section (Bento: Large Card) -->
+<section class="col-span-8 flex flex-col gap-lg">
+<div class="flex items-center justify-between">
+<h2 class="font-headline-md text-headline-md text-on-surface">ESG Portfolio Audit</h2>
+<div class="flex gap-sm">
+<span class="px-md py-base bg-emerald-900/30 border border-emerald-500/50 text-emerald-400 font-label-caps text-label-caps rounded-full">Top 5% Global Tier</span>
+</div>
+</div>
+<!-- Visual Score Breakdown -->
+<div class="grid grid-cols-3 gap-md">
+<!-- Environmental -->
+<div class="bg-surface-container border border-outline-variant p-md flex flex-col gap-sm">
+<div class="flex justify-between items-start">
+<span class="font-label-caps text-label-caps text-on-surface-variant">Environmental</span>
+<span class="material-symbols-outlined text-emerald-400">eco</span>
+</div>
+<div class="flex items-end gap-xs">
+<span class="text-display-lg font-display-lg text-on-surface">92</span>
+<span class="text-body-sm text-emerald-400 pb-sm">/ 100</span>
+</div>
+<div class="w-full h-1 bg-surface-container-highest rounded-full overflow-hidden">
+<div class="bg-emerald-500 h-full w-[92%]"></div>
+</div>
+<p class="text-body-sm text-on-surface-variant mt-xs">Strong alignment with Net Zero transitions.</p>
+</div>
+<!-- Social -->
+<div class="bg-surface-container border border-outline-variant p-md flex flex-col gap-sm">
+<div class="flex justify-between items-start">
+<span class="font-label-caps text-label-caps text-on-surface-variant">Social</span>
+<span class="material-symbols-outlined text-primary">diversity_3</span>
+</div>
+<div class="flex items-end gap-xs">
+<span class="text-display-lg font-display-lg text-on-surface">78</span>
+<span class="text-body-sm text-primary pb-sm">/ 100</span>
+</div>
+<div class="w-full h-1 bg-surface-container-highest rounded-full overflow-hidden">
+<div class="bg-primary h-full w-[78%]"></div>
+</div>
+<p class="text-body-sm text-on-surface-variant mt-xs">Moderate diversity and inclusion exposure.</p>
+</div>
+<!-- Governance -->
+<div class="bg-surface-container border border-outline-variant p-md flex flex-col gap-sm">
+<div class="flex justify-between items-start">
+<span class="font-label-caps text-label-caps text-on-surface-variant">Governance</span>
+<span class="material-symbols-outlined text-tertiary">gavel</span>
+</div>
+<div class="flex items-end gap-xs">
+<span class="text-display-lg font-display-lg text-on-surface">85</span>
+<span class="text-body-sm text-tertiary pb-sm">/ 100</span>
+</div>
+<div class="w-full h-1 bg-surface-container-highest rounded-full overflow-hidden">
+<div class="bg-tertiary h-full w-[85%]"></div>
+</div>
+<p class="text-body-sm text-on-surface-variant mt-xs">High transparency and board accountability.</p>
+</div>
+</div>
+<!-- Report Preview Card (Printable Style) -->
+<div class="bg-slate-50 text-slate-900 rounded-lg p-xl flex flex-col gap-lg shadow-xl relative overflow-hidden">
+<!-- Watermark style background for "Report Preview" -->
+<div class="absolute top-0 right-0 p-lg opacity-10 select-none">
+<span class="text-slate-900 font-bold text-8xl tracking-tighter">CONFIDENTIAL</span>
+</div>
+<div class="border-b-2 border-slate-200 pb-md flex justify-between items-end">
+<div>
+<h3 class="text-2xl font-bold tracking-tight">Institutional ESG Report</h3>
+<p class="text-slate-500 font-medium">Generated: Oct 24, 2023 • Portfolio ID: QAI-882-99</p>
+</div>
+<img alt="Brand Logo" class="h-10 w-10 rounded" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDSxHVK11LdpHMlJcN3erNnd93G3Eg042er9Df_tpJRU4kmHgjefQje1r1MuW7IQA1TizjTMmcuFEWV4iRxlOKFrz6Mri52NUy_aHhKOet4rBuAqzHoEnMJLdW-nbCsacUdrf0QBkyjRh1b-6923T7Yq7Q2zmDNgQHAFZLFNko3sYIHouiS4TMLDUtZSjf6ypBJ2wHdx5cOvcpDY3_0t8NSKnNDsDymE3vT5BVRR1R5jvDip6RReuVB0zUyuzBTgaQQDWdLuL_OFBY"/>
+</div>
+<div class="grid grid-cols-2 gap-xl">
+<div>
+<h4 class="font-bold text-sm uppercase tracking-widest text-slate-400 mb-md">Selected Investments</h4>
+<ul class="space-y-sm">
+<li class="flex justify-between border-b border-slate-100 pb-xs">
+<span class="font-semibold">Vanguard ESG Intl.</span>
+<span class="text-slate-600 font-data-tabular">24.5%</span>
+</li>
+<li class="flex justify-between border-b border-slate-100 pb-xs">
+<span class="font-semibold">Tesla Inc. (TSLA)</span>
+<span class="text-slate-600 font-data-tabular">12.2%</span>
+</li>
+<li class="flex justify-between border-b border-slate-100 pb-xs">
+<span class="font-semibold">NextEra Energy</span>
+<span class="text-slate-600 font-data-tabular">10.8%</span>
+</li>
+<li class="flex justify-between border-b border-slate-100 pb-xs">
+<span class="font-semibold">Microsoft Corp.</span>
+<span class="text-slate-600 font-data-tabular">8.5%</span>
+</li>
+</ul>
+</div>
+<div class="flex flex-col gap-lg">
+<div>
+<h4 class="font-bold text-sm uppercase tracking-widest text-slate-400 mb-sm">Risk-Return Ratio</h4>
+<div class="bg-slate-100 p-md rounded-lg">
+<div class="flex justify-between items-baseline">
+<span class="text-3xl font-bold">1.84</span>
+<span class="text-slate-500 text-xs font-semibold">Sharpe Ratio</span>
+</div>
+<p class="text-xs text-emerald-600 mt-xs font-medium">Outperforming benchmark by +0.4%</p>
+</div>
+</div>
+<div>
+<h4 class="font-bold text-sm uppercase tracking-widest text-slate-400 mb-sm">Health Score</h4>
+<div class="bg-slate-100 p-md rounded-lg">
+<div class="flex justify-between items-baseline">
+<span class="text-3xl font-bold">Excellent</span>
+<span class="text-emerald-500 material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">verified</span>
+</div>
+<p class="text-xs text-slate-500 mt-xs font-medium">94/100 Diversity Compliance</p>
+</div>
+</div>
+</div>
+</div>
+<div class="mt-md pt-lg border-t border-slate-200 flex justify-between items-center">
+<div class="flex gap-md">
+<button class="flex items-center gap-sm bg-slate-900 text-white px-md py-sm rounded font-bold text-sm hover:bg-slate-800 transition-colors">
+<span class="material-symbols-outlined text-sm">picture_as_pdf</span>
+                                    Generate Full PDF Prospectus
+                                </button>
+<button class="flex items-center gap-sm border border-slate-300 text-slate-700 px-md py-sm rounded font-semibold text-sm hover:bg-slate-100 transition-colors">
+<span class="material-symbols-outlined text-sm">share</span>
+                                    Share with Advisor
+                                </button>
+</div>
+<p class="text-[10px] text-slate-400 max-w-[200px] leading-tight">QuantAI Pro Analysis. Information intended for institutional use only. Risk disclosure applies.</p>
+</div>
+</div>
+</section>
+<!-- Sidebar: Smart Rebalancing (Bento: Side Strip) -->
+<aside class="col-span-4 flex flex-col gap-lg">
+<div class="bg-surface-container border border-outline-variant rounded-lg p-md">
+<div class="flex items-center justify-between mb-md">
+<h3 class="font-label-caps text-label-caps text-primary">Smart Investment Scores</h3>
+<span class="status-pulse w-2 h-2 bg-tertiary rounded-full"></span>
+</div>
+<p class="text-body-sm text-on-surface-variant mb-lg">AI suggestions for optimal ESG-risk diversification.</p>
+<div class="space-y-md">
+<!-- Sector Rebalance 1 -->
+<div class="p-md bg-surface-container-high border-l-4 border-tertiary flex flex-col gap-sm">
+<div class="flex justify-between items-center">
+<span class="font-semibold text-on-surface">Renewable Energy</span>
+<span class="font-data-tabular text-tertiary text-xs">+14% Target</span>
+</div>
+<p class="text-xs text-on-surface-variant">Current allocation is lagging behind sector momentum indicators.</p>
+<div class="flex gap-sm mt-xs">
+<span class="px-xs py-0.5 bg-tertiary/10 text-tertiary text-[10px] font-bold uppercase rounded">Undervalued</span>
+<span class="px-xs py-0.5 bg-emerald-500/10 text-emerald-400 text-[10px] font-bold uppercase rounded">Eco-Alpha</span>
+</div>
+</div>
+<!-- Sector Rebalance 2 -->
+<div class="p-md bg-surface-container-high border-l-4 border-primary flex flex-col gap-sm">
+<div class="flex justify-between items-center">
+<span class="font-semibold text-on-surface">Cybersecurity</span>
+<span class="font-data-tabular text-primary text-xs">+8% Target</span>
+</div>
+<p class="text-xs text-on-surface-variant">Recommended for high Governance scores and risk mitigation.</p>
+</div>
+<!-- Sector Rebalance 3 -->
+<div class="p-md bg-surface-container-high border-l-4 border-on-surface-variant/20 flex flex-col gap-sm opacity-60">
+<div class="flex justify-between items-center">
+<span class="font-semibold text-on-surface">Heavy Industrial</span>
+<span class="font-data-tabular text-error text-xs">-12% Trim</span>
+</div>
+<p class="text-xs text-on-surface-variant">Exposure to high carbon-tax penalties in upcoming EU regulation.</p>
+</div>
+</div>
+<button class="w-full mt-lg py-sm bg-surface-container-highest border border-outline-variant text-on-surface font-semibold rounded hover:bg-outline-variant/30 transition-all text-sm">
+                            Apply Auto-Rebalance
+                        </button>
+</div>
+<!-- Sector Visualization Asset -->
+<div class="bg-surface-container-low border border-outline-variant rounded-lg p-md overflow-hidden relative min-h-[300px]">
+<div class="absolute inset-0 opacity-40">
+
+</div>
+<div class="relative z-10">
+<h4 class="font-label-caps text-label-caps text-on-surface-variant mb-xs">Sector Flow Analysis</h4>
+<p class="text-display-lg font-display-lg tracking-tighter">AI-FLUX</p>
+<p class="text-xs text-primary mt-xl font-medium">Visualizing real-time capital migration into ESG-compliant assets.</p>
+</div>
+</div>
+</aside>
+</div>
+</div>
+</main>
+<!-- Micro-interaction Script -->
+<script>
+        document.querySelectorAll('button').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                let ripple = document.createElement('span');
+                ripple.classList.add('ripple');
+                this.appendChild(ripple);
+                let x = e.clientX - e.target.offsetLeft;
+                let y = e.clientY - e.target.offsetTop;
+                ripple.style.left = `${x}px`;
+                ripple.style.top = `${y}px`;
+                setTimeout(() => { ripple.remove(); }, 600);
+            });
+        });
+    </script>
+<style>
+        .ripple {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            border-radius: 50%;
+            animation: ripples 0.6s linear infinite;
+        }
+        @keyframes ripples {
+            0% { width: 0px; height: 0px; opacity: 0.5; }
+            100% { width: 500px; height: 500px; opacity: 0; }
+        }
+    </style>
+</body></html>

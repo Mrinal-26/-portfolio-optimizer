@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Risk &amp; Market Simulation Lab | QuantAI Pro</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-secondary": "#213145",
+                        "inverse-on-surface": "#303032",
+                        "secondary-fixed": "#d3e4fe",
+                        "secondary-fixed-dim": "#b7c8e1",
+                        "tertiary": "#ffb95f",
+                        "on-secondary-fixed": "#0b1c30",
+                        "error-container": "#93000a",
+                        "surface-container-low": "#1b1b1d",
+                        "inverse-surface": "#e4e2e4",
+                        "surface-container": "#1f1f21",
+                        "primary": "#bec6e0",
+                        "on-primary-fixed-variant": "#3f465c",
+                        "surface-container-high": "#2a2a2b",
+                        "on-background": "#e4e2e4",
+                        "on-primary-fixed": "#131b2e",
+                        "primary-fixed": "#dae2fd",
+                        "on-error": "#690005",
+                        "outline-variant": "#45464d",
+                        "error": "#ffb4ab",
+                        "primary-container": "#0f172a",
+                        "on-error-container": "#ffdad6",
+                        "secondary-container": "#3a4a5f",
+                        "tertiary-fixed-dim": "#ffb95f",
+                        "inverse-primary": "#565e74",
+                        "on-surface": "#e4e2e4",
+                        "background": "#131315",
+                        "secondary": "#b7c8e1",
+                        "on-primary-container": "#798098",
+                        "outline": "#909097",
+                        "surface-container-highest": "#353436",
+                        "tertiary-fixed": "#ffddb8",
+                        "on-tertiary": "#472a00",
+                        "surface-container-lowest": "#0e0e10",
+                        "surface-dim": "#131315",
+                        "on-tertiary-container": "#b47300",
+                        "on-tertiary-fixed-variant": "#653e00",
+                        "primary-fixed-dim": "#bec6e0",
+                        "on-tertiary-fixed": "#2a1700",
+                        "surface-bright": "#39393b",
+                        "on-secondary-fixed-variant": "#38485d",
+                        "tertiary-container": "#251400",
+                        "surface-tint": "#bec6e0",
+                        "surface-variant": "#353436",
+                        "on-primary": "#283044",
+                        "on-surface-variant": "#c6c6cd",
+                        "surface": "#131315",
+                        "on-secondary-container": "#a9bad3"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "lg": "24px",
+                        "margin": "24px",
+                        "base": "4px",
+                        "gutter": "20px",
+                        "sm": "8px",
+                        "xs": "4px",
+                        "md": "16px",
+                        "xl": "48px"
+                    },
+                    "fontFamily": {
+                        "data-tabular": ["JetBrains Mono"],
+                        "display-lg": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "body-md": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "label-caps": ["Inter"],
+                        "headline-sm": ["Inter"]
+                    },
+                    "fontSize": {
+                        "data-tabular": ["14px", {"lineHeight": "20px", "letterSpacing": "-0.01em", "fontWeight": "500"}],
+                        "display-lg": ["48px", {"lineHeight": "1.1", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                        "headline-md": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                        "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                        "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "label-caps": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "700"}],
+                        "headline-sm": ["18px", {"lineHeight": "28px", "fontWeight": "600"}]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            vertical-align: middle;
+        }
+        .glossy-card {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(8px);
+            border: 1px solid #1E293B;
+        }
+        .pulse-gold {
+            animation: pulse-gold 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulse-gold {
+            0%, 100% { opacity: 1; }
+            50% { opacity: .5; }
+        }
+        .chart-glow {
+            filter: drop-shadow(0 0 4px #F59E0B);
+        }
+        body {
+            background-color: #020617;
+            color: #e4e2e4;
+        }
+    </style>
+</head>
+<body class="font-body-md text-body-md overflow-hidden">
+<!-- SideNavBar Anchor -->
+<aside class="w-72 h-screen fixed left-0 top-0 bg-surface-container-lowest border-r border-outline-variant flex flex-col p-md z-50">
+<div class="mb-xl px-sm">
+<h1 class="font-headline-md text-headline-md font-bold text-primary">QuantAI Pro</h1>
+<p class="font-label-caps text-label-caps text-on-surface-variant tracking-widest uppercase">Institutional Grade</p>
+</div>
+<nav class="flex-1 space-y-1">
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:bg-surface-container-high transition-colors duration-200 active:scale-95 transition-transform" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="font-label-caps text-label-caps">Dashboard</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:bg-surface-container-high transition-colors duration-200 active:scale-95 transition-transform" href="#">
+<span class="material-symbols-outlined">account_balance_wallet</span>
+<span class="font-label-caps text-label-caps">Portfolio Builder</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm bg-secondary-container text-on-secondary-container font-semibold rounded-lg active:scale-95 transition-transform" href="#">
+<span class="material-symbols-outlined">query_stats</span>
+<span class="font-label-caps text-label-caps">Risk Simulator</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:bg-surface-container-high transition-colors duration-200 active:scale-95 transition-transform" href="#">
+<span class="material-symbols-outlined">auto_graph</span>
+<span class="font-label-caps text-label-caps">Predictive Analytics</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:bg-surface-container-high transition-colors duration-200 active:scale-95 transition-transform" href="#">
+<span class="material-symbols-outlined">description</span>
+<span class="font-label-caps text-label-caps">ESG/Reporting</span>
+</a>
+</nav>
+<div class="mt-auto space-y-4 pt-md">
+<button class="w-full bg-primary text-on-primary font-bold py-md rounded-lg active:scale-95 transition-transform flex items-center justify-center gap-2">
+<span class="material-symbols-outlined">add_circle</span>
+                New Portfolio
+            </button>
+<div class="space-y-1 border-t border-outline-variant pt-md">
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:bg-surface-container-high transition-colors" href="#">
+<span class="material-symbols-outlined">settings</span>
+<span class="font-label-caps text-label-caps">Settings</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:bg-surface-container-high transition-colors" href="#">
+<span class="material-symbols-outlined">help</span>
+<span class="font-label-caps text-label-caps">Support</span>
+</a>
+</div>
+</div>
+</aside>
+<!-- Main Content Wrapper -->
+<main class="ml-72 flex flex-col h-screen relative">
+<!-- TopAppBar Anchor -->
+<header class="fixed top-0 right-0 w-[calc(100%-288px)] h-16 bg-surface border-b border-outline-variant flex justify-between items-center px-lg z-40">
+<div class="flex items-center gap-xl">
+<span class="font-headline-sm text-headline-sm font-semibold text-on-surface">Portfolio Optimizer</span>
+<div class="hidden lg:flex items-center gap-lg">
+<div class="flex flex-col">
+<span class="text-on-surface-variant text-[10px] font-label-caps uppercase">Budget</span>
+<span class="font-data-tabular text-data-tabular text-on-surface">$2.4M</span>
+</div>
+<div class="flex flex-col">
+<span class="text-on-surface-variant text-[10px] font-label-caps uppercase">Utilized</span>
+<span class="font-data-tabular text-data-tabular text-on-surface">84%</span>
+</div>
+<div class="flex flex-col">
+<span class="text-on-surface-variant text-[10px] font-label-caps uppercase">Exp. Return</span>
+<span class="font-data-tabular text-data-tabular text-primary">12.4%</span>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-md">
+<div class="flex bg-surface-container rounded-full p-1 border border-outline-variant">
+<button class="px-md py-1 text-on-surface font-bold border-b-2 border-primary cursor-pointer active:opacity-80 transition-colors">Quick Optimize</button>
+<button class="px-md py-1 text-on-surface-variant hover:text-primary transition-colors cursor-pointer active:opacity-80">Aggressive Profile</button>
+</div>
+<div class="flex items-center gap-sm ml-md">
+<button class="p-2 text-on-surface-variant hover:text-primary transition-colors"><span class="material-symbols-outlined">notifications</span></button>
+<img alt="Investor Avatar" class="w-8 h-8 rounded-full border border-outline" data-alt="A professional headshot of a senior financial quantitative analyst in a modern office environment. The person is middle-aged, wearing a tailored navy suit with a clean white shirt. The lighting is crisp and cinematic with subtle blue and slate grey tones in the background, matching a deep tech corporate aesthetic. Shallow depth of field creates a professional and authoritative mood." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAseJO7iCe51BzXiMQO_MLJ60_D9-yvBCsCR23x75Vz--N_u2KFdqI9XfjG-TSu7T2G-N9yfqvjUdoQllT21Ci7Rru3Si7gAIF-YVgX8wyCo8ZDflz0_mH3_Wie7v9YkE8AvPButX-ICh3N4B1Ho9x2OQsIOwf-0TYdfLSM1IGPxTbVdbAm5nfFbrscaGYRa77FNLZR29HT4-GOydTBS4bPlpDwYEHy-t6-r9DNsyxilJU5M41H2HuTuYvJGqAyiYkMQEwnJ_GScKE"/>
+</div>
+</div>
+</header>
+<!-- Lab Content Space -->
+<div class="mt-16 p-lg flex-1 overflow-y-auto bg-background custom-scrollbar">
+<div class="grid grid-cols-12 gap-gutter max-w-[1440px] mx-auto h-full items-start">
+<!-- Left: Scenarios and Graph -->
+<div class="col-span-12 lg:col-span-9 space-y-gutter">
+<!-- Market Scenarios Selector -->
+<div class="glossy-card p-md rounded-xl flex items-center justify-between">
+<div>
+<h2 class="font-label-caps text-label-caps text-on-surface-variant uppercase mb-1">Risk Lab / Market Scenarios</h2>
+<p class="text-headline-sm font-headline-sm text-on-surface">Select stress-test parameters</p>
+</div>
+<div class="flex gap-sm">
+<button class="px-lg py-sm border border-outline-variant rounded hover:bg-surface-container transition-all flex flex-col items-start gap-1">
+<span class="font-label-caps text-[10px] text-emerald-400">OPTIMISTIC</span>
+<span class="font-semibold text-body-sm">Bull Market</span>
+</button>
+<button class="px-lg py-sm border border-outline-variant rounded hover:bg-surface-container transition-all flex flex-col items-start gap-1">
+<span class="font-label-caps text-[10px] text-amber-400">VOLATILE</span>
+<span class="font-semibold text-body-sm">Mild Crash</span>
+</button>
+<button class="px-lg py-sm border-2 border-error bg-error-container/20 rounded flex flex-col items-start gap-1">
+<span class="font-label-caps text-[10px] text-error">CRITICAL</span>
+<span class="font-semibold text-body-sm">Severe Bear</span>
+</button>
+</div>
+</div>
+<!-- Main Simulation Graph -->
+<div class="glossy-card p-lg rounded-xl h-[500px] relative flex flex-col">
+<div class="flex justify-between items-start mb-lg">
+<div class="flex gap-lg">
+<div class="flex items-center gap-2">
+<div class="w-3 h-3 bg-primary rounded-full"></div>
+<span class="font-label-caps text-label-caps text-on-surface-variant">Current Portfolio</span>
+</div>
+<div class="flex items-center gap-2">
+<div class="w-3 h-3 bg-tertiary rounded-full chart-glow"></div>
+<span class="font-label-caps text-label-caps text-on-surface-variant">Simulated Outcome</span>
+</div>
+</div>
+<div class="flex items-center gap-1 text-on-tertiary-container bg-tertiary-container/30 px-sm py-xs rounded">
+<span class="material-symbols-outlined text-[16px] pulse-gold">warning</span>
+<span class="font-label-caps text-[10px] uppercase font-bold tracking-wider">Optimizing...</span>
+</div>
+</div>
+<!-- Graph Area (Placeholder for Logic) -->
+<div class="flex-1 w-full relative overflow-hidden group">
+<!-- Background Grid -->
+<div class="absolute inset-0 grid grid-cols-6 grid-rows-4 pointer-events-none opacity-10">
+<div class="border-r border-b border-outline"></div><div class="border-r border-b border-outline"></div><div class="border-r border-b border-outline"></div><div class="border-r border-b border-outline"></div><div class="border-r border-b border-outline"></div><div class="border-b border-outline"></div>
+<div class="border-r border-b border-outline"></div><div class="border-r border-b border-outline"></div><div class="border-r border-b border-outline"></div><div class="border-r border-b border-outline"></div><div class="border-r border-b border-outline"></div><div class="border-b border-outline"></div>
+<div class="border-r border-b border-outline"></div><div class="border-r border-b border-outline"></div><div class="border-r border-b border-outline"></div><div class="border-r border-b border-outline"></div><div class="border-r border-b border-outline"></div><div class="border-b border-outline"></div>
+<div class="border-r border-outline"></div><div class="border-r border-outline"></div><div class="border-r border-outline"></div><div class="border-r border-outline"></div><div class="border-r border-outline"></div><div class=""></div>
+</div>
+<svg class="w-full h-full" preserveaspectratio="none" viewbox="0 0 1000 400">
+<!-- Baseline Portfolio Path -->
+<path d="M0,250 Q250,230 500,240 T1000,220" fill="none" stroke="#bec6e0" stroke-width="2"></path>
+<!-- Simulated Bear Path -->
+<path class="chart-glow" d="M0,250 Q250,260 500,320 T1000,380" fill="none" stroke="#ffb95f" stroke-dasharray="8 4" stroke-width="3"></path>
+</svg>
+<!-- Legend / Details floating on hover -->
+<div class="absolute top-1/2 left-2/3 transform -translate-x-1/2 -translate-y-1/2 p-md bg-surface-container-highest border border-outline-variant rounded shadow-xl opacity-0 group-hover:opacity-100 transition-opacity">
+<p class="font-label-caps text-label-caps text-on-surface-variant mb-2">TIMELINE: Q4 2024</p>
+<div class="flex justify-between gap-xl">
+<span class="text-body-sm">Value Loss:</span>
+<span class="font-data-tabular text-error text-data-tabular">-$342,000</span>
+</div>
+<div class="flex justify-between gap-xl">
+<span class="text-body-sm">VIX Index:</span>
+<span class="font-data-tabular text-on-surface text-data-tabular">42.8</span>
+</div>
+</div>
+</div>
+<div class="flex justify-between mt-sm text-on-surface-variant font-label-caps text-[10px]">
+<span>JAN</span><span>MAR</span><span>MAY</span><span>JUL</span><span>SEP</span><span>NOV</span>
+</div>
+</div>
+</div>
+<!-- Right Sidebar: Stress Test Details -->
+<div class="col-span-12 lg:col-span-3 space-y-gutter">
+<div class="glossy-card p-lg rounded-xl space-y-lg">
+<div class="border-b border-outline-variant pb-md">
+<h3 class="font-label-caps text-label-caps text-on-surface-variant uppercase mb-2">Stress Test Details</h3>
+<div class="flex items-end justify-between">
+<span class="text-display-lg font-display-lg text-error">-15.4%</span>
+<span class="font-label-caps text-[10px] text-on-surface-variant mb-2">EST. DRAWDOWN</span>
+</div>
+</div>
+<div class="space-y-md">
+<span class="font-label-caps text-label-caps text-on-surface-variant uppercase">Sector Impacts</span>
+<div class="space-y-sm">
+<div class="flex flex-col gap-1">
+<div class="flex justify-between text-body-sm">
+<span>Technology</span>
+<span class="text-error">-25.2%</span>
+</div>
+<div class="w-full bg-surface-container-high h-1.5 rounded-full overflow-hidden">
+<div class="bg-error h-full" style="width: 75%"></div>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<div class="flex justify-between text-body-sm">
+<span>Finance</span>
+<span class="text-error">-18.4%</span>
+</div>
+<div class="w-full bg-surface-container-high h-1.5 rounded-full overflow-hidden">
+<div class="bg-error h-full" style="width: 55%"></div>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<div class="flex justify-between text-body-sm">
+<span>Healthcare</span>
+<span class="text-emerald-400">+2.1%</span>
+</div>
+<div class="w-full bg-surface-container-high h-1.5 rounded-full overflow-hidden">
+<div class="bg-emerald-400 h-full" style="width: 40%"></div>
+</div>
+</div>
+</div>
+</div>
+<div class="bg-surface-container-high p-md rounded-lg">
+<div class="flex items-center justify-between mb-2">
+<span class="font-label-caps text-label-caps text-on-surface-variant">Stability Index</span>
+<span class="font-data-tabular text-data-tabular text-tertiary">34/100</span>
+</div>
+<div class="h-2 w-full bg-surface-container-lowest rounded-full overflow-hidden">
+<div class="h-full bg-tertiary" style="width: 34%"></div>
+</div>
+<p class="mt-md text-[11px] leading-relaxed text-on-surface-variant italic">
+                                High correlation between tech assets is driving volatility. Consider hedging with defensive options.
+                            </p>
+</div>
+<button class="w-full bg-on-background text-background font-bold py-md rounded active:scale-95 transition-transform hover:opacity-90 flex items-center justify-center gap-2 shadow-lg shadow-primary/10">
+<span class="material-symbols-outlined">restart_alt</span>
+                            Rebalance for Stability
+                        </button>
+</div>
+<!-- Market Context Card -->
+<div class="glossy-card p-md rounded-xl overflow-hidden relative group">
+<img alt="Market data visual" class="absolute inset-0 w-full h-full object-cover opacity-20 grayscale group-hover:grayscale-0 transition-all duration-700" data-alt="A cinematic, high-contrast close-up of a high-resolution trading terminal screen in a darkened room. The screen displays complex financial candlestick charts and algorithmic heatmaps in shades of emerald green and deep rose red. The background is a sophisticated navy blue environment, with soft bokeh lights from distant monitors. The aesthetic is clean, professional, and reflects high-stakes quantitative analysis." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBPStkJcpsbRQLPK-vlMF0hqLg7v0p9p0oUBQ_LmAD-V11_KqN_sXylIdJSS0RgH0wTNQ0yJ1vVMJjJxpoLQsAimSB81isLm5sG1Wq3uO4bYZ9wfesS89BBVWlJP5HsbMW2z29QKUr9oNDRrnBzaqLd7o_bTnIWNPAJ0H4Y0QgrpLy65yRIABgcQ3do_8CJiXYqBv6Y-13Egmvp7KFDj9fDZwXQRz1oS4TelrfzVOX1PnFRUOHXLkdYcRhumuPmPYkLiV7QEzfUY2A"/>
+<div class="relative z-10">
+<h4 class="font-label-caps text-label-caps text-primary mb-2">Market Sentiment</h4>
+<p class="text-body-sm leading-tight text-on-surface">Institutional outflow in tech remains high.</p>
+<a class="mt-md inline-block text-[11px] font-bold underline hover:text-primary transition-colors" href="#">View Deep Insights</a>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- Micro-interaction script -->
+<script>
+        // Simple interactive simulation feel
+        document.querySelectorAll('button').forEach(btn => {
+            btn.addEventListener('click', function() {
+                // Add a brief pulse to the Stability Index on any action
+                const bar = document.querySelector('.bg-tertiary');
+                if (bar) {
+                    bar.classList.add('pulse-gold');
+                    setTimeout(() => bar.classList.remove('pulse-gold'), 1000);
+                }
+            });
+        });
+    </script>
+</body></html>
