@@ -1,251 +1,206 @@
-import { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import type { CrashSimulationResult, OptimizationResult } from '../engine/types';
-import { AdvancedRiskDashboard } from './risk-engine/AdvancedRiskDashboard';
+import { PortfolioOptimizerEngine } from '../engine/PortfolioOptimizer';
 
 type ScenarioKey = 'bull' | 'mild' | 'severe';
 
 interface RiskPageProps {
   optimizationResult: OptimizationResult;
   crashResult: CrashSimulationResult;
-  onRebalance: () => void;
+  onOpenBuilder: () => void;
 }
 
-const SCENARIOS: { id: ScenarioKey; label: string; sub: string; type: 'optimistic' | 'volatile' | 'critical' }[] = [
-  { id: 'bull',   label: 'Bull Market',  sub: 'OPTIMISTIC', type: 'optimistic' },
-  { id: 'mild',   label: 'Mild Crash',   sub: 'VOLATILE',   type: 'volatile' },
-  { id: 'severe', label: 'Severe Bear',  sub: 'CRITICAL',   type: 'critical' },
+const SCENARIOS: { id: ScenarioKey; label: string; sub: string; type: 'optimistic' | 'volatile' | 'critical'; note: string }[] = [
+  { id: 'bull',   label: 'Bull Market',  sub: 'OPTIMISTIC', type: 'optimistic', note: 'Boom multipliers: Tech +40%, Banking +25%, Energy +20%, Healthcare +10%.' },
+  { id: 'mild',   label: 'Mild Crash',   sub: 'VOLATILE',   type: 'volatile',   note: 'Half of the systemic crash: Tech −10%, Banking −5%, Healthcare −2.5%.' },
+  { id: 'severe', label: 'Severe Bear',  sub: 'CRITICAL',   type: 'critical',   note: 'Systemic crash: Tech −20%, Banking −10%, Healthcare −5%, Energy unchanged.' },
 ];
 
+/** Scenario meaning in colour: bull = profit (emerald), volatile = caution (amber), severe = loss (rose). */
 const SCENARIO_COLOR: Record<string, string> = {
-  optimistic: '#34d399',
-  volatile:   '#ffb95f',
-  critical:   '#ffb4ab',
+  optimistic: 'var(--success)',
+  volatile:   'var(--warning)',
+  critical:   'var(--danger)',
+};
+const SCENARIO_TEXT: Record<string, string> = {
+  optimistic: 'var(--success-text)',
+  volatile:   'var(--warning-text)',
+  critical:   'var(--danger-text)',
 };
 
-export function RiskPage({ optimizationResult, crashResult, onRebalance }: RiskPageProps) {
+export function RiskPage({ optimizationResult, crashResult, onOpenBuilder }: RiskPageProps) {
   const [scenario, setScenario] = useState<ScenarioKey>('severe');
+  const selected = optimizationResult.selectedAssets;
+  const boom = useMemo(() => PortfolioOptimizerEngine.simulateBoom(selected), [selected]);
+  const stability = useMemo(() => PortfolioOptimizerEngine.calculateStabilityIndex(selected), [selected]);
 
-  const drawdown = Math.abs(crashResult.netPercentageLoss) || 15.4;
-  const stability = Math.max(0, Math.round(100 - drawdown * 4));
+  // Per-asset % change of expected profit under the chosen scenario (engine multipliers).
+  const impacts = useMemo(() => {
+    if (scenario === 'bull') return boom.assetDetails.map(d => ({ name: d.name, pre: d.preBoomExpectedReturn, post: d.postBoomExpectedReturn, pct: d.changePct }));
+    const half = scenario === 'mild';
+    return crashResult.assetDetails.map(d => {
+      const pct = half ? d.changePct / 2 : d.changePct;
+      return { name: d.name, pre: d.preCrashExpectedReturn, post: d.preCrashExpectedReturn * (1 + pct / 100), pct };
+    });
+  }, [scenario, boom, crashResult]);
 
-  const sectorImpacts = optimizationResult.selectedAssets.slice(0, 4).map(a => {
-    const impact = scenario === 'bull'
-      ? a.expectedReturn * 0.5
-      : scenario === 'mild'
-        ? -(a.risk * 2.5)
-        : -(a.risk * 5);
-    return { name: a.sector, impact: parseFloat(impact.toFixed(1)) };
-  });
+  const pre = impacts.reduce((s, d) => s + d.pre, 0);
+  const post = impacts.reduce((s, d) => s + d.post, 0);
+  const changePct = pre > 0 ? ((post - pre) / pre) * 100 : 0;
+  const active = SCENARIOS.find(s => s.id === scenario)!;
+  // Cumulative expected profit over 12 months: baseline vs scenario.
+  const maxV = Math.max(pre, post, 1e-9);
+  const pathFor = (total: number) => Array.from({ length: 13 }, (_, m) => {
+    const x = (m / 12) * 1000;
+    const y = 380 - ((total * m) / 12 / maxV) * 340;
+    return `${m ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(' ');
+
+  const techShare = optimizationResult.sectorContributions.Technology?.percentageOfSelected ?? 0;
+  const topSector = Object.entries(optimizationResult.sectorContributions).sort((a, b) => b[1].percentageOfSelected - a[1].percentageOfSelected)[0];
+
+  if (selected.length === 0) {
+    return (
+      <div style={{ padding: 24 }}>
+        <section className="glass-card" style={{ padding: 32, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 12 }}>
+          <h1 className="section-headline">Nothing to stress-test yet</h1>
+          <p style={{ fontSize: 14, color: 'var(--on-surface-variant)' }}>The current constraints select no assets. Adjust them in the Portfolio Builder first.</p>
+          <button type="button" className="btn btn-primary" onClick={onOpenBuilder}>Open Portfolio Builder</button>
+        </section>
+      </div>
+    );
+  }
 
   return (
-    <div style={{ display: 'flex', height: '100%', overflow: 'hidden' }}>
+    <div className="rsp-stack" style={{ display: 'flex', height: '100%', overflow: 'hidden' }}>
 
       {/* ── Left: Scenarios + Graph ─── */}
-      <section style={{
-        flex: 1, height: 'calc(100vh - 64px)',
-        overflowY: 'auto', padding: 24, display: 'flex', flexDirection: 'column', gap: 20
-      }}>
-        {/* Scenario Selector */}
-        <div className="glass-card" style={{
-          padding: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between'
-        }}>
+      <section className="rsp-pad" style={{ flex: 1, height: 'calc(100vh - 64px)', overflowY: 'auto', padding: 24, display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
+        <div className="glass-card" style={{ padding: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
           <div>
             <p className="section-label" style={{ marginBottom: 4 }}>Risk Lab / Market Scenarios</p>
             <p className="section-headline">Select stress-test parameters</p>
           </div>
-          <div style={{ display: 'flex', gap: 10 }}>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }} role="group" aria-label="Scenario">
             {SCENARIOS.map(s => (
               <button
                 key={s.id}
+                type="button"
+                className="scenario-card card-clickable focus-ring"
+                aria-pressed={scenario === s.id}
                 onClick={() => setScenario(s.id)}
-                style={{
-                  padding: '8px 18px',
-                  display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2,
-                  border: scenario === s.id
-                    ? `2px solid ${SCENARIO_COLOR[s.type]}`
-                    : '1px solid var(--outline-variant)',
-                  borderRadius: 6,
-                  background: scenario === s.id
-                    ? `rgba(${s.type === 'critical' ? '147,0,10' : '255,255,255'},0.05)`
-                    : 'transparent',
-                  cursor: 'pointer', transition: 'all 0.2s'
-                }}
+                style={{ '--sc': SCENARIO_COLOR[s.type], '--sc-text': SCENARIO_TEXT[s.type] } as React.CSSProperties}
               >
-                <span style={{ fontSize: 10, fontWeight: 700, color: SCENARIO_COLOR[s.type] }}>{s.sub}</span>
-                <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--on-surface)' }}>{s.label}</span>
+                <span className="sub">{s.sub}</span>
+                <span className="name">{s.label}</span>
               </button>
             ))}
           </div>
         </div>
 
-        {/* Simulation Graph */}
         <div className="glass-card" style={{ padding: 24, flex: 1, minHeight: 400, display: 'flex', flexDirection: 'column' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12, gap: 12, flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', gap: 20 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <div style={{ width: 12, height: 12, borderRadius: '50%', background: 'var(--primary)' }} />
                 <span className="section-label">Current Portfolio</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <div className="chart-glow" style={{ width: 12, height: 12, borderRadius: '50%', background: 'var(--tertiary)' }} />
-                <span className="section-label">Simulated Outcome</span>
+                <div style={{ width: 12, height: 12, borderRadius: '50%', background: SCENARIO_COLOR[active.type] }} />
+                <span className="section-label">{active.label}</span>
               </div>
             </div>
-            <div style={{
-              display: 'flex', alignItems: 'center', gap: 6,
-              background: 'rgba(37,20,0,0.4)',
-              border: '1px solid rgba(255,185,95,0.2)',
-              borderRadius: 6, padding: '4px 10px'
-            }}>
-              <span className="material-symbols-outlined optimizing-pulse" style={{ fontSize: 16, color: 'var(--tertiary)' }}>warning</span>
-              <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--on-tertiary-container)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                Optimizing...
-              </span>
-            </div>
+            <span style={{ fontSize: 12, color: 'var(--on-surface-variant)' }}>{active.note}</span>
           </div>
 
-          {/* SVG Chart */}
-          <div style={{ flex: 1, position: 'relative', width: '100%', minHeight: 320 }}>
-            {/* Grid Background */}
-            <div style={{
-              position: 'absolute', inset: 0,
-              display: 'grid', gridTemplateColumns: 'repeat(6,1fr)', gridTemplateRows: 'repeat(4,1fr)',
-              opacity: 0.1, pointerEvents: 'none'
-            }}>
-              {Array(24).fill(0).map((_, i) => (
-                <div key={i} style={{ borderRight: '1px solid var(--outline)', borderBottom: '1px solid var(--outline)' }} />
+          <p style={{ fontSize: 13, color: 'var(--on-surface-variant)', marginBottom: 8 }}>Cumulative expected profit over 12 months ($M)</p>
+          <div style={{ flex: 1, position: 'relative', width: '100%', minHeight: 260 }}>
+            <svg width="100%" height="100%" viewBox="0 0 1000 400" preserveAspectRatio="none" role="img"
+              aria-label={`Expected profit after 12 months: $${pre.toFixed(2)}M now, $${post.toFixed(2)}M under ${active.label}`}>
+              {[0, 0.25, 0.5, 0.75, 1].map(f => (
+                <line key={f} x1={0} x2={1000} y1={380 - f * 340} y2={380 - f * 340} stroke="var(--outline-variant)" strokeWidth={1} vectorEffect="non-scaling-stroke" opacity={0.5} />
               ))}
-            </div>
-
-            <svg width="100%" height="100%" viewBox="0 0 1000 400" preserveAspectRatio="none">
-              {/* Baseline */}
-              <path d="M0,250 Q250,230 500,240 T1000,220"
-                fill="none" stroke="#bec6e0" strokeWidth="2" />
-              {/* Simulated */}
-              <path
-                className="chart-glow"
-                d={
-                  scenario === 'bull'
-                    ? 'M0,250 Q250,220 500,180 T1000,100'
-                    : scenario === 'mild'
-                      ? 'M0,250 Q250,255 500,290 T1000,320'
-                      : 'M0,250 Q250,260 500,320 T1000,380'
-                }
-                fill="none" stroke="#ffb95f" strokeDasharray="8 4" strokeWidth="3" />
+              <path d={pathFor(pre)} fill="none" style={{ stroke: 'var(--brand)' }} strokeWidth="2" vectorEffect="non-scaling-stroke" />
+              {/* The scenario line is the full-height line scaled from the baseline, so switching scenarios
+                  morphs it with a CSS transform transition (no React render per frame; retargets mid-flight). */}
+              <path d={pathFor(maxV)} className="morph-line" fill="none"
+                style={{ stroke: SCENARIO_COLOR[active.type], transform: `scaleY(${post / maxV})` }}
+                strokeDasharray="8 4" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
             </svg>
-
-            {/* Hover tooltip */}
             <div style={{
-              position: 'absolute', top: '35%', left: '60%',
-              background: 'var(--surface-highest)',
-              border: '1px solid var(--outline-variant)',
-              borderRadius: 8, padding: 12, boxShadow: '0 8px 24px rgba(0,0,0,0.5)'
+              position: 'absolute', top: 12, left: 12, background: 'var(--card-bg)',
+              border: '1px solid var(--outline-variant)', borderRadius: 8, padding: 12, boxShadow: 'var(--shadow-pop)'
             }}>
-              <p className="section-label" style={{ marginBottom: 6 }}>TIMELINE: Q4 2024</p>
+              <p className="section-label" style={{ marginBottom: 6 }}>After 12 months</p>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 24 }}>
-                <span style={{ fontSize: 14, color: 'var(--on-surface-variant)' }}>Value Impact:</span>
-                <span className="td-mono" style={{ color: scenario === 'bull' ? '#34d399' : 'var(--error)' }}>
-                  {scenario === 'bull' ? '+' : '-'}${Math.abs(crashResult.netFiatLoss || 342).toFixed(0)}K
+                <span style={{ fontSize: 14, color: 'var(--on-surface-variant)' }}>Value impact:</span>
+                <span className="td-mono" style={{ color: post >= pre ? 'var(--success-text)' : 'var(--danger-text)' }}>
+                  {post >= pre ? '+' : '−'}${Math.abs(post - pre).toFixed(2)}M
                 </span>
               </div>
             </div>
           </div>
-
-          {/* X-Axis */}
-          <div style={{
-            display: 'flex', justifyContent: 'space-between', marginTop: 8,
-            fontFamily: 'JetBrains Mono', fontSize: 10,
-            color: 'var(--on-surface-variant)', textTransform: 'uppercase'
-          }}>
-            {['JAN','MAR','MAY','JUL','SEP','NOV'].map(m => <span key={m}>{m}</span>)}
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8, fontFamily: 'JetBrains Mono', fontSize: 10, color: 'var(--on-surface-variant)', textTransform: 'uppercase' }}>
+            {['Now', '+3M', '+6M', '+9M', '+12M'].map(m => <span key={m}>{m}</span>)}
           </div>
         </div>
-
-        {/* Advanced Risk Engine — Plug-in */}
-        <AdvancedRiskDashboard optimizationResult={optimizationResult} />
       </section>
 
       {/* ── Right: Stress Details ─── */}
-      <aside style={{
-        width: 300, flexShrink: 0, height: 'calc(100vh - 64px)',
-        borderLeft: '1px solid var(--outline-variant)',
-        background: 'var(--surface-lowest)',
-        overflowY: 'auto', padding: 24, display: 'flex', flexDirection: 'column', gap: 20
+      <aside className="rsp-pad" style={{
+        width: 300, flexShrink: 0, height: 'calc(100vh - 64px)', borderLeft: '1px solid var(--outline-variant)',
+        background: 'var(--surface-lowest)', overflowY: 'auto', padding: 24, display: 'flex', flexDirection: 'column', gap: 20
       }}>
-        {/* Drawdown */}
         <div className="glass-card" style={{ padding: 20 }}>
           <div style={{ borderBottom: '1px solid var(--outline-variant)', paddingBottom: 14, marginBottom: 14 }}>
             <p className="section-label" style={{ marginBottom: 8 }}>Stress Test Details</p>
-            <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
-              <span style={{ fontFamily: 'JetBrains Mono', fontSize: 42, fontWeight: 700, color: 'var(--error)', lineHeight: 1 }}>
-                -{drawdown.toFixed(1)}%
+            <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+              <span style={{ fontFamily: 'JetBrains Mono', fontSize: 34, fontWeight: 700, color: changePct >= 0 ? 'var(--success-text)' : 'var(--danger-text)', lineHeight: 1 }}>
+                {changePct >= 0 ? '+' : '−'}{Math.abs(changePct).toFixed(1)}%
               </span>
-              <span style={{ fontSize: 10, color: 'var(--on-surface-variant)', textTransform: 'uppercase', marginBottom: 4 }}>
-                EST. DRAWDOWN
-              </span>
+              <span style={{ fontSize: 10, color: 'var(--on-surface-variant)', textTransform: 'uppercase', marginBottom: 4 }}>Profit change</span>
             </div>
           </div>
 
-          <p className="section-label" style={{ marginBottom: 12 }}>Sector Impacts</p>
+          <p className="section-label" style={{ marginBottom: 12 }}>Asset Impacts</p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {sectorImpacts.map(si => (
+            {impacts.map(si => (
               <div key={si.name}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, marginBottom: 4 }}>
-                  <span style={{ color: 'var(--on-surface)' }}>{si.name}</span>
-                  <span style={{ color: si.impact >= 0 ? '#34d399' : 'var(--error)' }}>
-                    {si.impact >= 0 ? '+' : ''}{si.impact}%
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, marginBottom: 4, gap: 8 }}>
+                  <span style={{ color: 'var(--on-surface)' }}>{si.name.replace(/ \(.*\)$/, '')}</span>
+                  <span className="td-mono" style={{ color: si.pct > 0 ? 'var(--success-text)' : si.pct < 0 ? 'var(--danger-text)' : 'var(--on-surface-variant)' }}>
+                    {si.pct > 0 ? '+' : ''}{si.pct.toFixed(1)}%
                   </span>
                 </div>
                 <div className="progress-track" style={{ height: 6 }}>
-                  <div style={{
-                    width: `${Math.min(100, Math.abs(si.impact) * 3)}%`,
-                    height: '100%',
-                    borderRadius: 999,
-                    background: si.impact >= 0 ? '#34d399' : 'var(--error)'
-                  }} />
+                  <div className="progress-fill" style={{ transform: `scaleX(${Math.min(100, Math.abs(si.pct) * 2.5) / 100})`, background: si.pct >= 0 ? 'var(--success)' : 'var(--danger)' }} />
                 </div>
               </div>
             ))}
           </div>
         </div>
 
-        {/* Stability */}
-        <div style={{
-          background: 'var(--surface-high)', borderRadius: 8, padding: 16
-        }}>
+        <div style={{ background: 'var(--surface-high)', borderRadius: 8, padding: 16 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
             <span className="section-label">Stability Index</span>
-            <span style={{ fontFamily: 'JetBrains Mono', fontSize: 14, color: 'var(--tertiary)' }}>
-              {stability}/100
-            </span>
+            <span style={{ fontFamily: 'JetBrains Mono', fontSize: 14, color: 'var(--warning-text)' }}>{Math.round(stability.index)}/100</span>
           </div>
           <div className="progress-track" style={{ height: 8, background: 'var(--surface-lowest)' }}>
-            <div className="progress-fill progress-fill-gold" style={{ width: `${stability}%` }} />
+            <div className="progress-fill progress-fill-gold" style={{ transform: `scaleX(${stability.index / 100})` }} />
           </div>
-          <p style={{ marginTop: 12, fontSize: 11, lineHeight: 1.6, color: 'var(--on-surface-variant)', fontStyle: 'italic' }}>
-            High correlation between tech assets is driving volatility. Consider hedging with defensive options.
+          <p style={{ marginTop: 12, fontSize: 11, lineHeight: 1.6, color: 'var(--on-surface-variant)' }}>
+            Volatility of the 5 historical returns: {(stability.volatility * 100).toFixed(1)}%; {stability.consistencyScore.toFixed(0)}% of periods were positive.
+            {techShare > 40 ? ` Technology is ${techShare.toFixed(0)}% of the portfolio, so a tech sell-off dominates the downside.`
+              : topSector ? ` Largest sector: ${topSector[0]} at ${topSector[1].percentageOfSelected.toFixed(0)}%.` : ''}
           </p>
         </div>
 
-        <button onClick={onRebalance} className="btn" style={{
-          width: '100%', justifyContent: 'center',
-          background: 'var(--on-surface)', color: 'var(--background)',
-          fontWeight: 700, padding: '12px 16px', cursor: 'pointer'
+        <button type="button" className="btn" onClick={onOpenBuilder} style={{
+          width: '100%', justifyContent: 'center', background: 'var(--on-surface)', color: 'var(--background)', fontWeight: 700, padding: '12px 16px'
         }}>
-          <span className="material-symbols-outlined">restart_alt</span>
-          Rebalance for Stability
+          <span className="material-symbols-outlined">tune</span>
+          Adjust in Portfolio Builder
         </button>
-
-        {/* Market Sentiment */}
-        <div className="glass-card" style={{ padding: 16 }}>
-          <p className="section-label" style={{ marginBottom: 8, color: 'var(--primary)' }}>Market Sentiment</p>
-          <p style={{ fontSize: 14, color: 'var(--on-surface)', marginBottom: 8 }}>
-            Institutional outflow in tech remains high.
-          </p>
-          <a href="#" style={{ fontSize: 11, fontWeight: 700, color: 'var(--primary)', textDecoration: 'underline' }}>
-            View Deep Insights
-          </a>
-        </div>
       </aside>
     </div>
   );

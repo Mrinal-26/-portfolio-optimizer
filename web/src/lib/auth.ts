@@ -15,28 +15,17 @@ export interface AuthSession {
 const authStorageKey = 'portfolio_optimizer_auth';
 
 async function requestAuth<T>(path: string, options: RequestInit = {}): Promise<T> {
-  let response: Response;
-  try {
-    response = await fetch(path, {
-      ...options,
-      headers: {
-        'Content-Type': 'application/json',
-        ...options.headers,
-      },
-    });
-  } catch {
-    throw new Error('Cannot reach the server. Make sure the API is running.');
-  }
+  const response = await fetch(path, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
 
-  let payload: Record<string, unknown>;
-  try {
-    payload = await response.json();
-  } catch {
-    throw new Error('Server returned an invalid response. Is the API server running?');
-  }
-
+  const payload = await response.json();
   if (!response.ok) {
-    throw new Error((payload.error as string) || 'Authentication request failed.');
+    throw new Error(payload.error || 'Authentication request failed.');
   }
   return payload as T;
 }

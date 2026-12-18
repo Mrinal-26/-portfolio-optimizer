@@ -1,0 +1,36 @@
+﻿
+> web@0.0.0 test
+> node --experimental-strip-types --no-warnings scripts/selftest.ts
+
+
+▶ Knapsack DP (budget × risk)
+  2184 constraint combinations checked against brute force.
+  Default (B=65, R=15, L=6): NVDA, XOM | spent 62 | risk 14 | profit 24.200
+
+▶ Bellman-Ford arbitrage detection
+  Fair market: no cycle, 3 passes, 90 relaxations, trace [10, 4, 0]
+  Glitch: USD→EUR→GBP→USD  profit 0.8663%  passes 6  relaxations 180
+
+▶ Fibonacci heap
+  work/op: n=64 → 3.59 (log2 n = 6); n=1024 → 6.19 (log2 n = 10)
+
+▶ Johnson's all-pairs shortest paths
+  INR→JPY direct 1.73172 vs best 1.76955 via INR→USD→JPY
+  heap: 36 inserts, 36 extractMins, 49 decreaseKeys, 31 links, 11 cuts, 0 cascading cuts
+
+▶ String matching (naive / KMP / Rabin-Karp / automaton)
+  1536 (asset, threshold, pattern) runs agree; Rabin-Karp q=13 spurious hits total: 65499
+
+▶ RSA signatures
+  256-bit: keygen 10 ms (53 candidates), sign ×200: plain 56.8 ms, CRT 32.0 ms, speed-up 1.77×
+  512-bit: keygen 38 ms (109 candidates), sign ×200: plain 285.3 ms, CRT 122.6 ms, speed-up 2.33×
+  1024-bit: keygen 217 ms (545 candidates), sign ×50: plain 465.0 ms, CRT 153.3 ms, speed-up 3.03×
+
+▶ Unit I analysis series
+  V=5: 60/100 (3 passes) | V=10: 360/900 (4 passes) | V=15: 840/3150 (4 passes) | V=20: 1520/7600 (4 passes) | V=25: 3600/15000 (6 passes) | V=30: 5220/26100 (6 passes) | V=35: 7140/41650 (6 passes) | V=40: 7800/62400 (5 passes)
+
+▶ Step logs and extra coverage
+  400 random texts: all four matchers agree; KMP step logs consistent
+  async 512-bit keygen: 48 candidates, 2 progress reports
+
+✔ 20133 checks passed, 0 failed

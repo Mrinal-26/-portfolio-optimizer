@@ -10,13 +10,7 @@ export class PortfolioOptimizerEngine {
       { name: "Johnson & Johnson (JNJ)", sector: "Healthcare", cost: 20, historicalReturns: [0.05, 0.04, 0.06, 0.03, 0.05], expectedReturn: 0.0, risk: 2, liquidity: 7, esgScore: 88 },
       { name: "Pfizer Inc (PFE)", sector: "Healthcare", cost: 12, historicalReturns: [0.02, -0.05, 0.03, 0.01, -0.01], expectedReturn: 0.0, risk: 3, liquidity: 7, esgScore: 75 },
       { name: "ExxonMobil (XOM)", sector: "Energy", cost: 22, historicalReturns: [0.12, -0.10, 0.15, 0.25, 0.08], expectedReturn: 0.0, risk: 6, liquidity: 6, esgScore: 35 },
-      { name: "Chevron Corp (CVX)", sector: "Energy", cost: 15, historicalReturns: [0.08, -0.08, 0.10, 0.18, 0.05], expectedReturn: 0.0, risk: 5, liquidity: 6, esgScore: 40 },
-      { name: "Microsoft Corp (MSFT)", sector: "Technology", cost: 35, historicalReturns: [0.25, 0.30, 0.15, 0.20, 0.35], expectedReturn: 0.0, risk: 5, liquidity: 10, esgScore: 85 },
-      { name: "Amazon.com Inc (AMZN)", sector: "Technology", cost: 28, historicalReturns: [0.15, 0.20, -0.05, 0.10, 0.25], expectedReturn: 0.0, risk: 6, liquidity: 9, esgScore: 70 },
-      { name: "Alphabet Inc (GOOGL)", sector: "Technology", cost: 26, historicalReturns: [0.20, 0.18, 0.10, 0.15, 0.22], expectedReturn: 0.0, risk: 5, liquidity: 9, esgScore: 78 },
-      { name: "Tesla Inc (TSLA)", sector: "Technology", cost: 15, historicalReturns: [0.60, 0.80, -0.20, 0.40, 0.50], expectedReturn: 0.0, risk: 9, liquidity: 8, esgScore: 55 },
-      { name: "Visa Inc (V)", sector: "Banking", cost: 22, historicalReturns: [0.10, 0.15, 0.08, 0.12, 0.14], expectedReturn: 0.0, risk: 4, liquidity: 9, esgScore: 80 },
-      { name: "UnitedHealth Group (UNH)", sector: "Healthcare", cost: 24, historicalReturns: [0.08, 0.12, 0.10, 0.15, 0.18], expectedReturn: 0.0, risk: 3, liquidity: 8, esgScore: 85 }
+      { name: "Chevron Corp (CVX)", sector: "Energy", cost: 15, historicalReturns: [0.08, -0.08, 0.10, 0.18, 0.05], expectedReturn: 0.0, risk: 5, liquidity: 6, esgScore: 40 }
     ];
 
     assets.forEach(asset => {
@@ -71,40 +65,69 @@ export class PortfolioOptimizerEngine {
     });
   }
 
+  /**
+   * 0/1 Knapsack with TWO capacity constraints (budget and risk) — Unit II, Dynamic Programming.
+   *
+   *   value(i)   = expectedReturn_i * cost_i         (profit in $M, not the raw rate)
+   *   dp[i][w][r] = max profit using the first i assets with total cost <= w and total risk <= r
+   *
+   *   dp[0][*][*] = 0
+   *   dp[i][w][r] = max( dp[i-1][w][r],                                   // skip asset i
+   *                      dp[i-1][w - cost_i][r - risk_i] + value(i) )     // take asset i (if it fits)
+   *
+   * Answer: dp[n][B][R]; the chosen set is recovered by backtracking from (n, B, R).
+   * Because risk is a DP dimension, every returned portfolio satisfies totalRisk <= R by construction.
+   *
+   * Complexity: O(n · B · R) time and O(n · B · R) space
+   *   (n = assets after the liquidity filter, B = budget, R = risk limit).
+   */
   public static optimize(allAssets: Asset[], budget: number, riskLimit: number, minLiquidity: number): OptimizationResult {
     const filtered = allAssets.filter(a => a.liquidity >= minLiquidity);
     const n = filtered.length;
+    // The DP indexes by integer capacity, so sanitise UI input (fractions, NaN, negatives).
+    const B = Number.isFinite(budget) ? Math.floor(budget) : 0;
+    const R = Number.isFinite(riskLimit) ? Math.floor(riskLimit) : 0;
 
-    if (n === 0 || budget <= 0) {
+    if (n === 0 || B <= 0 || R < 0) {
       return this.emptyResult();
     }
 
-    // 0/1 Knapsack DP
-    const dp: number[][] = Array.from({ length: n + 1 }, () => Array(budget + 1).fill(0.0));
+    const W = B + 1;
+    const RR = R + 1;
+    const layer = W * RR;
+    // Flat (n+1) x (B+1) x (R+1) table: index = i*layer + w*RR + r
+    const dp = new Float64Array((n + 1) * layer);
 
     for (let i = 1; i <= n; i++) {
-      const itemCost = filtered[i - 1].cost;
-      const itemReturnVal = filtered[i - 1].expectedReturn;
+      const item = filtered[i - 1];
+      const c = Math.round(item.cost);
+      const k = Math.round(item.risk);
+      const value = item.expectedReturn * item.cost;
+      const cur = i * layer;
+      const prev = (i - 1) * layer;
 
-      for (let w = 0; w <= budget; w++) {
-        if (itemCost <= w) {
-          const includeVal = dp[i - 1][w - itemCost] + itemReturnVal;
-          const excludeVal = dp[i - 1][w];
-          dp[i][w] = Math.max(includeVal, excludeVal);
-        } else {
-          dp[i][w] = dp[i - 1][w];
+      for (let w = 0; w <= B; w++) {
+        for (let r = 0; r <= R; r++) {
+          let best = dp[prev + w * RR + r];
+          if (c <= w && k <= r) {
+            const take = dp[prev + (w - c) * RR + (r - k)] + value;
+            if (take > best) best = take;
+          }
+          dp[cur + w * RR + r] = best;
         }
       }
     }
 
-    // Backtracking
+    // Backtrack from dp[n][B][R]
     const selectedAssets: Asset[] = [];
-    let currBudget = budget;
+    let w = B;
+    let r = R;
     for (let i = n; i > 0; i--) {
-      const itemCost = filtered[i - 1].cost;
-      if (itemCost <= currBudget && (dp[i][currBudget] - dp[i - 1][currBudget] > 1e-9)) {
-        selectedAssets.push(filtered[i - 1]);
-        currBudget -= itemCost;
+      if (dp[i * layer + w * RR + r] - dp[(i - 1) * layer + w * RR + r] > 1e-9) {
+        const item = filtered[i - 1];
+        selectedAssets.push(item);
+        w -= Math.round(item.cost);
+        r -= Math.round(item.risk);
       }
     }
 

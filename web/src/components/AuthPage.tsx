@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import type { AuthSession } from '../lib/auth';
 import { login, register } from '../lib/auth';
+import { LogoMark } from './ui/ui';
 
 interface AuthPageProps {
   onAuthenticated: (session: AuthSession) => void;
@@ -41,7 +42,7 @@ export function AuthPage({ onAuthenticated }: AuthPageProps) {
       <section className="auth-panel">
         <div className="auth-brand">
           <div className="auth-logo">
-            <span className="material-symbols-outlined">account_balance</span>
+            <LogoMark draw />
           </div>
           <div>
             <h1>QuantAI Pro</h1>

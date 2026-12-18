@@ -1,493 +1,302 @@
-import { useMemo } from 'react';
+import React, { useMemo } from 'react';
 import type { OptimizationResult, HealthReportResult } from '../engine/types';
-import type { LiveQuote } from '../lib/useStockData';
-import { formatScore } from '../lib/format';
-import { getMarketSessionStatus } from '../lib/marketHours';
+import { PortfolioOptimizerEngine } from '../engine/PortfolioOptimizer';
+import { computePortfolioMetrics } from '../engine/portfolioMetrics';
+import { sectorColor } from '../lib/sectors';
+import { CountUp } from './ui/ui';
 
 interface DashboardPageProps {
   optimizationResult: OptimizationResult;
   healthReport: HealthReportResult;
   budgetConstraint: number;
-  connectionState: string;
-  lastUpdated: Date | null;
-  quotes: Record<string, LiveQuote>;
+  onOpenBuilder: () => void;
 }
 
-const STOCK_META: Record<string, { name: string; marketCap: string; volume: string; low52: number; high52: number }> = {
-  AAPL: { name: 'Apple Inc. (AAPL)', marketCap: '$2.9T', volume: '54.2M', low52: 164.08, high52: 302.22 },
-  NVDA: { name: 'NVIDIA Corporation (NVDA)', marketCap: '$3.1T', volume: '312.8M', low52: 85.62, high52: 255.30 },
-  JPM:  { name: 'JPMorgan Chase & Co. (JPM)', marketCap: '$590B', volume: '8.4M', low52: 136.56, high52: 345.20 },
-  BAC:  { name: 'Bank of America Corporation (BAC)', marketCap: '$305B', volume: '32.1M', low52: 28.50, high52: 62.10 },
-  JNJ:  { name: 'Johnson & Johnson (JNJ)', marketCap: '$380B', volume: '6.2M', low52: 147.22, high52: 242.00 },
-  PFE:  { name: 'Pfizer Inc. (PFE)', marketCap: '$142B', volume: '24.5M', low52: 20.18, high52: 35.80 },
-  XOM:  { name: 'Exxon Mobil Corporation (XOM)', marketCap: '$520B', volume: '15.3M', low52: 95.77, high52: 152.40 },
-  CVX:  { name: 'Chevron Corporation (CVX)', marketCap: '$285B', volume: '7.8M', low52: 135.44, high52: 188.50 },
-  MSFT: { name: 'Microsoft Corp. (MSFT)', marketCap: '$3.0T', volume: '22.1M', low52: 309.45, high52: 430.82 },
-  AMZN: { name: 'Amazon.com Inc. (AMZN)', marketCap: '$1.8T', volume: '40.5M', low52: 118.35, high52: 189.77 },
-  GOOGL:{ name: 'Alphabet Inc. (GOOGL)', marketCap: '$2.1T', volume: '25.3M', low52: 115.83, high52: 175.00 },
-  TSLA: { name: 'Tesla Inc. (TSLA)', marketCap: '$550B', volume: '95.2M', low52: 138.80, high52: 271.00 },
-  V:    { name: 'Visa Inc. (V)', marketCap: '$560B', volume: '6.8M', low52: 227.78, high52: 290.96 },
-  UNH:  { name: 'UnitedHealth Group (UNH)', marketCap: '$450B', volume: '3.4M', low52: 436.38, high52: 554.70 }
-};
 
-const SYMBOLS = ['AAPL', 'NVDA', 'JPM', 'BAC', 'JNJ', 'PFE', 'XOM', 'CVX', 'MSFT', 'AMZN', 'GOOGL', 'TSLA', 'V', 'UNH'];
+const HISTORY_DAYS = 250;
+const FORECAST_DAYS = 252;
 
-export function DashboardPage({ optimizationResult, healthReport, connectionState, lastUpdated, quotes }: DashboardPageProps) {
-  const health = healthReport.overallHealthScore;
-  const marketSession = getMarketSessionStatus();
-  const healthColor = health >= 75 ? '#34d399' : health >= 50 ? '#ffb95f' : '#ffb4ab';
-  const healthLabel = health >= 75 ? 'HIGH STABILITY' : health >= 50 ? 'MODERATE' : 'AT RISK';
+export function DashboardPage({ optimizationResult, healthReport, budgetConstraint, onOpenBuilder }: DashboardPageProps) {
+  const selected = optimizationResult.selectedAssets;
+  const sectorData = useMemo(() => {
+    const sectors = optimizationResult.sectorContributions;
+    return Object.entries(sectors).map(([sector, data]) => ({
+      sector,
+      pct: Math.round(data.percentageOfSelected),
+      isRisk: data.isConcentrationRisk,
+    })).sort((a, b) => b.pct - a.pct);
+  }, [optimizationResult]);
 
-  const riskLabel = optimizationResult.totalRisk <= 10 ? 'Low' : optimizationResult.totalRisk <= 20 ? 'Medium' : 'High';
-  const riskBars = Math.min(4, Math.max(1, Math.ceil(optimizationResult.totalRisk / 8)));
+  const health = Math.round(healthReport.overallHealthScore);
+  const returnPct = optimizationResult.averageWeightedReturn * 100; // stored as a fraction
+  const efficiency = useMemo(
+    () => PortfolioOptimizerEngine.calculateEfficiency(selected, budgetConstraint),
+    [selected, budgetConstraint]
+  );
+  const metrics = useMemo(() => computePortfolioMetrics(selected), [selected]);
+  const efficiencyColor = efficiency.grade === 'Excellent' || efficiency.grade === 'Good' ? 'var(--success-text)'
+    : efficiency.grade === 'Average' ? 'var(--warning-text)' : 'var(--danger-text)';
+  const efficiencyFill = efficiency.grade === 'Excellent' || efficiency.grade === 'Good' ? 'var(--success)'
+    : efficiency.grade === 'Average' ? 'var(--warning)' : 'var(--danger)';
+  const healthColor = health >= 75 ? 'var(--success-text)' : health >= 50 ? 'var(--warning-text)' : 'var(--danger-text)';
+  const healthLabel = health >= 75 ? 'High Stability' : health >= 50 ? 'Moderate' : 'At Risk';
 
-  const tickerItems = useMemo(() => {
-    return SYMBOLS.map(sym => {
-      const q = quotes[sym];
-      if (!q) return null;
-      const isUp = q.changePercent >= 0;
-      return { sym, price: q.price.toFixed(2), pct: Math.abs(q.changePercent).toFixed(2), isUp };
-    }).filter(Boolean);
-  }, [quotes]);
+  // Donut from stroke-dasharray segments
+  const PIE_R = 40;
+  const PIE_C = 2 * Math.PI * PIE_R;
+  const pieSegments = sectorData.reduce<Array<{ dash: number; gap: number; offset: number; color: string; sector: string }>>(
+    (segments, s) => {
+      const dash = (s.pct / 100) * PIE_C;
+      const offset = -segments.reduce((sum, segment) => sum + segment.dash, 0);
+      return [...segments, { dash, gap: PIE_C - dash, offset, color: sectorColor(s.sector), sector: s.sector }];
+    },
+    []
+  );
 
-  const forecastSeries = useMemo(() => {
-    const current = health;
-    const projectedSlope =
-      (optimizationResult.averageWeightedReturn * 100 * 1.8) +
-      (optimizationResult.averageLiquidity * 0.35) -
-      (optimizationResult.totalRisk * 0.85);
-    const cappedSlope = Math.max(-5.5, Math.min(7.5, projectedSlope / 8));
+  // Sample backtest (last 250 days) + 1-year projection at the portfolio's weighted expected return
+  const chart = useMemo(() => {
+    if (!metrics) return null;
+    const hist = metrics.values.slice(-HISTORY_DAYS);
+    const last = hist[hist.length - 1];
+    const daily = Math.pow(1 + optimizationResult.averageWeightedReturn, 1 / FORECAST_DAYS);
+    const proj = Array.from({ length: FORECAST_DAYS + 1 }, (_, t) => last * Math.pow(daily, t));
+    const all = [...hist, ...proj];
+    const lo = Math.min(...all);
+    const hi = Math.max(...all);
+    const total = hist.length + FORECAST_DAYS;
+    const x = (t: number) => (t / (total - 1)) * 1000;
+    const y = (v: number) => 190 - ((v - lo) / (hi - lo || 1)) * 170;
+    const histPath = hist.map((v, t) => `${t ? 'L' : 'M'}${x(t).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+    const projPath = proj.map((v, t) => `${t ? 'L' : 'M'}${x(hist.length - 1 + t).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+    const area = `${histPath} ${proj.map((v, t) => `L${x(hist.length - 1 + t).toFixed(1)},${y(v).toFixed(1)}`).join(' ')} L1000,200 L0,200 Z`;
+    return { histPath, projPath, area, todayX: x(hist.length - 1), todayY: y(last), endY: y(proj[proj.length - 1]), last, end: proj[proj.length - 1], lo, hi };
+  }, [metrics, optimizationResult.averageWeightedReturn]);
 
-    return Array.from({ length: 8 }, (_, index) => {
-      const wave = Math.sin((index / 7) * Math.PI * 1.35) * 1.4;
-      return Math.max(0, Math.min(100, current + cappedSlope * index + wave));
-    });
-  }, [health, optimizationResult.averageLiquidity, optimizationResult.averageWeightedReturn, optimizationResult.totalRisk]);
-
-  const forecastPoints = useMemo(() => {
-    const width = 760;
-    const height = 210;
-    const paddingX = 20;
-    const paddingTop = 20;
-    const usableWidth = width - paddingX * 2;
-    const usableHeight = height - paddingTop - 20;
-
-    return forecastSeries.map((value, index) => {
-      const x = paddingX + (usableWidth * index) / Math.max(1, forecastSeries.length - 1);
-      const y = height - 20 - (value / 100) * usableHeight;
-      return { x, y, value };
-    });
-  }, [forecastSeries]);
-
-  const forecastPath = forecastPoints.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`).join(' ');
-  const forecastLastPoint = forecastPoints[forecastPoints.length - 1];
-  const forecastArea = `${forecastPath} L ${forecastLastPoint?.x ?? 20} 190 L ${forecastPoints[0]?.x ?? 20} 190 Z`;
-  const forecastNow = forecastSeries[0] ?? 0;
-  const forecastEnd = forecastSeries.at(-1) ?? 0;
-  const forecastDelta = forecastEnd - forecastNow;
-  const isMarketOpen = marketSession.isOpen || connectionState === 'Live' || connectionState === 'Polling';
-  const displayLabel = isMarketOpen ? 'Market Is LIve' : 'Market Closed';
-  const statusTone = isMarketOpen
-    ? (connectionState === 'Live' ? 'rgba(16,185,129,0.12)' : 'rgba(255,185,95,0.15)')
-    : 'rgba(255,180,171,0.12)';
-  const statusBorder = isMarketOpen
-    ? (connectionState === 'Live' ? 'rgba(16,185,129,0.3)' : 'rgba(255,185,95,0.3)')
-    : 'rgba(255,180,171,0.3)';
-  const statusColor = isMarketOpen
-    ? (connectionState === 'Live' ? '#34d399' : '#ffb95f')
-    : '#ffb4ab';
-
-  const handleRefresh = () => {
-    // Force a re-stream by reopening the page (stream auto-reconnects)
-    window.location.reload();
-  };
+  if (selected.length === 0) {
+    return (
+      <div className="rsp-pad" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 20 }}>
+        <section className="glass-card" style={{ padding: 32, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 12 }}>
+          <span className="material-symbols-outlined" style={{ fontSize: 32, color: 'var(--primary)' }}>account_balance_wallet</span>
+          <h1 className="section-headline">No portfolio fits these constraints</h1>
+          <p style={{ fontSize: 14, color: 'var(--on-surface-variant)', maxWidth: '60ch' }}>
+            The knapsack found no combination of assets within a ${budgetConstraint}M budget, the risk limit and the liquidity floor.
+            Raise the budget or risk limit, lower the liquidity floor, or include more assets.
+          </p>
+          <button type="button" className="btn btn-primary" onClick={onOpenBuilder}>
+            <span className="material-symbols-outlined" aria-hidden="true">tune</span>
+            Adjust constraints
+          </button>
+        </section>
+      </div>
+    );
+  }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100%', overflow: 'visible', paddingBottom: 24 }}>
-
-      {/* ── Scrolling Ticker Bar ── */}
-      <div style={{
-        height: 36, background: 'var(--surface-container)',
-        borderBottom: '1px solid var(--outline-variant)',
-        display: 'flex', alignItems: 'center', overflow: 'hidden',
-        whiteSpace: 'nowrap', position: 'relative'
-      }}>
-        <div className="ticker-scroll" style={{
-          display: 'inline-flex', gap: 32, paddingLeft: 24,
-          animation: tickerItems.length > 0 ? 'ticker-scroll 30s linear infinite' : 'none'
-        }}>
-          {[...tickerItems, ...tickerItems].map((item, i) => {
-            if (!item) return null;
-            return (
-              <span key={`${item.sym}-${i}`} style={{
-                display: 'inline-flex', alignItems: 'center', gap: 8,
-                fontFamily: 'JetBrains Mono', fontSize: 12, fontWeight: 600
-              }}>
-                <span style={{ color: 'var(--primary)' }}>{item.sym}</span>
-                <span style={{ color: 'var(--on-surface)' }}>${item.price}</span>
-                <span style={{ color: item.isUp ? '#34d399' : '#ffb4ab' }}>
-                  {item.isUp ? '▲' : '▼'} {item.pct}%
-                </span>
-              </span>
-            );
-          })}
+    <div className="rsp-pad" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 20 }}>
+      {/* Hero Header */}
+      <section style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+        <div>
+          <p className="section-label" style={{ marginBottom: 6 }}>Strategic Analysis</p>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
+            <h1 className="display-lg">
+              Portfolio Health:{' '}
+              <span style={{ color: healthColor }}>{health}/100</span>
+            </h1>
+            <span className={`badge ${health >= 75 ? 'badge-green' : health >= 50 ? 'badge-gold' : 'badge-red'}`}>{healthLabel}</span>
+          </div>
         </div>
-      </div>
+        <span className="section-label">{selected.length} assets · knapsack DP</span>
+      </section>
 
-      {/* ── Main Content (scrollable) ── */}
-      <div style={{ flex: 1, overflowY: 'auto', padding: 24, display: 'flex', flexDirection: 'column', gap: 24 }}>
-
-        {/* Hero Header */}
-        <section style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+      {/* Summary KPI Cards */}
+      <section className="rsp-grid-2 stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 20 }}>
+        <div className="stat-card" style={{ '--accent': 'var(--success)' } as React.CSSProperties}>
+          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <span className="stat-card-label">Expected Return</span>
+            <span className="material-symbols-outlined" style={{ color: 'var(--success-text)' }}>trending_up</span>
+          </div>
           <div>
-            <p className="section-label" style={{ marginBottom: 6 }}>STRATEGIC ANALYSIS</p>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
-              <h1 className="display-lg">
-                Portfolio Health:{' '}
-                <span style={{ color: healthColor }}>{formatScore(health)}/100</span>
-              </h1>
-              <span className={`badge ${health >= 75 ? 'badge-green' : health >= 50 ? 'badge-gold' : 'badge-red'}`}>
-                {healthLabel}
-              </span>
-            </div>
+            <div className="stat-card-value"><CountUp value={returnPct} format={v => `${v.toFixed(1)}%`} /></div>
+            <div className="stat-card-sub">+<CountUp value={optimizationResult.totalExpectedReturnsSum} format={v => `$${v.toFixed(2)}M`} /> expected profit</div>
           </div>
-          <div style={{
-            display: 'flex', alignItems: 'center', gap: 8, padding: '6px 14px',
-            background: statusTone,
-            border: `1px solid ${statusBorder}`,
-            borderRadius: 999
-          }}>
-            <span className={isMarketOpen && connectionState === 'Live' ? 'animate-pulse-gold' : ''} style={{
-              width: 8, height: 8, borderRadius: '50%',
-              background: statusColor,
-              display: 'inline-block'
-            }} />
-            <span style={{ fontFamily: 'JetBrains Mono', fontSize: 11, fontWeight: 700, color: statusColor, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-              {displayLabel}
-            </span>
+        </div>
+
+        <div className="stat-card" style={{ '--accent': 'var(--warning)' } as React.CSSProperties}>
+          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <span className="stat-card-label">Total Risk</span>
+            <span className="material-symbols-outlined" style={{ color: 'var(--tertiary)' }}>shield</span>
           </div>
-        </section>
-
-        {/* 4 KPI Cards */}
-        <section style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16 }}>
-          {/* Expected Return */}
-          <div className="stat-card">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="stat-card-label">EXPECTED RETURN</span>
-              <span className="material-symbols-outlined" style={{ color: 'var(--primary)', fontSize: 22 }}>trending_up</span>
+          <div>
+            <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--on-surface)', marginBottom: 4 }}>
+              {optimizationResult.totalRisk <= 10 ? 'Low' : optimizationResult.totalRisk <= 20 ? 'Medium-Low' : 'Medium'}
+              <span className="td-mono" style={{ fontSize: 13, color: 'var(--on-surface-variant)', marginLeft: 8 }}>{optimizationResult.totalRisk}</span>
             </div>
-            <div style={{ marginTop: 8 }}>
-              <div className="stat-card-value">{(optimizationResult.averageWeightedReturn * 100).toFixed(1)}%</div>
-              <div className="stat-card-sub" style={{ color: '#34d399' }}>+{(optimizationResult.averageWeightedReturn * 17).toFixed(1)}% YoY</div>
-            </div>
-          </div>
-
-          {/* Total Risk */}
-          <div className="stat-card">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="stat-card-label">TOTAL RISK</span>
-              <span className="material-symbols-outlined" style={{ color: 'var(--tertiary)', fontSize: 22 }}>shield</span>
-            </div>
-            <div style={{ marginTop: 8 }}>
-              <div style={{ fontSize: 28, fontWeight: 700, color: 'var(--on-surface)', lineHeight: 1 }}>{riskLabel}</div>
-              <div style={{ display: 'flex', gap: 4, marginTop: 8 }}>
-                {[1, 2, 3, 4].map(i => (
-                  <div key={i} style={{
-                    width: 10, height: 20, borderRadius: 3,
-                    background: i <= riskBars ? 'var(--tertiary)' : 'var(--surface-highest)'
-                  }} />
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Liquidity Score */}
-          <div className="stat-card">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="stat-card-label">LIQUIDITY SCORE</span>
-              <span className="material-symbols-outlined" style={{ color: 'var(--primary)', fontSize: 22 }}>water_drop</span>
-            </div>
-            <div style={{ marginTop: 8 }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
-                <span className="stat-card-value">{Math.round(optimizationResult.averageLiquidity * 10)}</span>
-                <span style={{ fontSize: 14, color: 'var(--on-surface-variant)', fontWeight: 500 }}>/ 100</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Efficiency Rating */}
-          <div className="stat-card">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="stat-card-label">EFFICIENCY RATING</span>
-              <span className="material-symbols-outlined" style={{ color: '#34d399', fontSize: 22 }}>verified</span>
-            </div>
-            <div style={{ marginTop: 8 }}>
-              <div style={{ fontSize: 28, fontWeight: 700, color: '#34d399', lineHeight: 1 }}>Excellent</div>
-            </div>
-          </div>
-        </section>
-
-        {/* Forecast Graph */}
-        <section style={{ display: 'grid', gridTemplateColumns: '7fr 5fr', gap: 16 }}>
-          <div style={{
-            background: 'var(--surface-container)',
-            border: '1px solid var(--outline-variant)',
-            borderRadius: 12,
-            padding: 16,
-            minHeight: 300,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 14,
-          }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div>
-                <p className="section-label" style={{ marginBottom: 6 }}>Prediction Graph</p>
-                <h3 style={{ fontSize: 18, fontWeight: 700, color: 'var(--on-surface)' }}>Portfolio Health Forecast</h3>
-              </div>
-              <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#bec6e0' }} />
-                  <span style={{ fontSize: 11, color: 'var(--on-surface-variant)' }}>Forecast</span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#34d399' }} />
-                  <span style={{ fontSize: 11, color: 'var(--on-surface-variant)' }}>Projected Gain</span>
-                </div>
-              </div>
-            </div>
-
-            <div style={{ position: 'relative', flex: 1, minHeight: 220, background: 'var(--surface-low)', borderRadius: 10, border: '1px solid var(--outline-variant)' }}>
-              <svg width="100%" height="100%" viewBox="0 0 800 210" preserveAspectRatio="none">
-                <defs>
-                  <linearGradient id="forecastFill" x1="0%" y1="0%" x2="0%" y2="100%">
-                    <stop offset="0%" stopColor="#bec6e0" stopOpacity="0.26" />
-                    <stop offset="100%" stopColor="#bec6e0" stopOpacity="0.02" />
-                  </linearGradient>
-                </defs>
-                {[30, 60, 90, 120, 150, 180].map(y => (
-                  <line key={y} x1="20" y1={y} x2="780" y2={y} stroke="rgba(255,255,255,0.06)" strokeDasharray="4 4" />
-                ))}
-                <path d={forecastArea} fill="url(#forecastFill)" />
-                <path d={forecastPath} fill="none" stroke="#bec6e0" strokeWidth="3" />
-                {forecastPoints.map((point, index) => (
-                  <circle
-                    key={index}
-                    cx={point.x}
-                    cy={point.y}
-                    r={index === forecastPoints.length - 1 ? 6 : 4}
-                    fill={index === forecastPoints.length - 1 ? '#34d399' : '#bec6e0'}
-                  />
-                ))}
-                <line x1={forecastPoints[0]?.x ?? 20} y1={forecastPoints[0]?.y ?? 180} x2={forecastPoints[0]?.x ?? 20} y2="190" stroke="rgba(190,198,224,0.4)" strokeDasharray="4 4" />
-                <line x1={forecastLastPoint?.x ?? 760} y1={forecastLastPoint?.y ?? 180} x2={forecastLastPoint?.x ?? 760} y2="190" stroke="rgba(52,211,153,0.4)" strokeDasharray="4 4" />
-              </svg>
-              <div style={{
-                position: 'absolute',
-                left: 20,
-                right: 20,
-                bottom: 10,
-                display: 'flex',
-                justifyContent: 'space-between',
-                fontSize: 10,
-                color: 'var(--on-surface-variant)',
-                textTransform: 'uppercase',
-                letterSpacing: '0.08em',
-              }}>
-                {['Today', '1W', '2W', '3W', '1M', '2M', '3M', '6M'].map(label => <span key={label}>{label}</span>)}
-              </div>
-            </div>
-          </div>
-
-          <div style={{
-            background: 'var(--surface-container)',
-            border: '1px solid var(--outline-variant)',
-            borderRadius: 12,
-            padding: 16,
-            minHeight: 300,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 12,
-          }}>
-            <div>
-              <p className="section-label" style={{ marginBottom: 6 }}>Forecast Summary</p>
-              <div style={{ fontSize: 32, fontWeight: 700, color: forecastDelta >= 0 ? '#34d399' : '#ffb4ab', lineHeight: 1 }}>
-                {forecastEnd.toFixed(1)}
-              </div>
-              <p style={{ fontSize: 12, color: 'var(--on-surface-variant)', marginTop: 6 }}>
-                Predicted health at 6 months
-              </p>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-              {[
-                { label: 'Current', value: formatScore(forecastNow), color: '#bec6e0' },
-                { label: 'Delta', value: `${forecastDelta >= 0 ? '+' : ''}${forecastDelta.toFixed(1)}`, color: forecastDelta >= 0 ? '#34d399' : '#ffb4ab' },
-                { label: 'Risk Level', value: riskLabel, color: '#ffb95f' },
-                { label: 'Liquidity', value: `${Math.round(optimizationResult.averageLiquidity * 10)}/100`, color: '#bec6e0' },
-              ].map(card => (
-                <div key={card.label} style={{ background: 'var(--surface-low)', border: '1px solid var(--outline-variant)', borderRadius: 10, padding: 12 }}>
-                  <div style={{ fontSize: 10, color: 'var(--on-surface-variant)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>{card.label}</div>
-                  <div style={{ fontSize: 18, fontWeight: 700, color: card.color }}>{card.value}</div>
-                </div>
+            <div style={{ display: 'flex', gap: 4 }} aria-hidden="true">
+              {[1, 2, 3, 4].map(i => (
+                <div key={i} style={{
+                  width: 8, height: 16, borderRadius: 2,
+                  background: i <= Math.ceil(optimizationResult.totalRisk / 8) ? 'var(--warning)' : 'var(--raised)'
+                }} />
               ))}
             </div>
+          </div>
+        </div>
 
-            <div style={{ marginTop: 'auto', padding: 12, borderRadius: 10, background: 'rgba(15,23,42,0.6)', border: '1px solid rgba(190,198,224,0.15)' }}>
-              <p style={{ fontSize: 12, color: 'var(--on-surface-variant)', lineHeight: 1.6 }}>
-                The forecast blends expected return, risk load, and current liquidity to project the health trajectory.
+        <div className="stat-card" style={{ '--accent': 'var(--info)' } as React.CSSProperties}>
+          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <span className="stat-card-label">Liquidity Score</span>
+            <span className="material-symbols-outlined" style={{ color: 'var(--info-text)' }}>water_drop</span>
+          </div>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
+              <span className="stat-card-value"><CountUp value={Math.round(optimizationResult.averageLiquidity * 10)} format={v => String(Math.round(v))} /></span>
+              <span style={{ fontSize: 10, color: 'var(--on-surface-variant)' }}>/ 100</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="stat-card" style={{ '--accent': efficiencyFill } as React.CSSProperties}>
+          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <span className="stat-card-label">Efficiency Rating</span>
+            <span className="material-symbols-outlined" style={{ color: efficiencyColor }}>verified</span>
+          </div>
+          <div>
+            <div style={{ fontSize: 24, fontWeight: 700, color: efficiencyColor }}>{efficiency.grade}</div>
+            <div className="stat-card-sub" style={{ color: 'var(--on-surface-variant)' }}>score {efficiency.score.toFixed(0)} / 100</div>
+          </div>
+        </div>
+      </section>
+
+      {/* Charts Row */}
+      <section className="rsp-grid" style={{ display: 'grid', gridTemplateColumns: '5fr 7fr', gap: 20 }}>
+        <div className="glass-card" style={{ padding: 24 }}>
+          <div style={{ marginBottom: 20 }}>
+            <span className="section-label">Portfolio Allocation</span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', minHeight: 220 }}>
+            <svg key={sectorData.map(s => s.sector + s.pct).join()} width={200} height={200} viewBox="0 0 100 100" style={{ transform: 'rotate(-90deg)' }} role="img"
+              aria-label={`Allocation by sector: ${sectorData.map(s => `${s.sector} ${s.pct}%`).join(', ')}`}>
+              {pieSegments.map((seg, k) => (
+                <circle key={seg.sector} className="donut-seg" cx="50" cy="50" r={PIE_R} fill="transparent" stroke={seg.color} strokeWidth="20"
+                  strokeDasharray={`${Math.max(seg.dash - 0.8, 0)} ${seg.gap + 0.8}`} strokeDashoffset={seg.offset}
+                  style={{ '--c': PIE_C, animationDelay: `${k * 80}ms` } as React.CSSProperties} />
+              ))}
+            </svg>
+            <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', textAlign: 'center', pointerEvents: 'none' }}>
+              <div style={{ fontFamily: 'JetBrains Mono', fontSize: 16, fontWeight: 700, color: 'var(--on-surface)' }}>{sectorData[0]?.sector}</div>
+              <div style={{ fontSize: 10, color: 'var(--on-surface-variant)', textTransform: 'uppercase' }}>Largest sector</div>
+            </div>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,1fr)', gap: 8, marginTop: 16 }}>
+            {sectorData.map(s => (
+              <div key={s.sector} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span style={{ width: 10, height: 10, borderRadius: '50%', background: sectorColor(s.sector), flexShrink: 0 }} />
+                <span style={{ fontSize: 10, color: 'var(--on-surface-variant)', fontWeight: 500 }}>{s.sector.toUpperCase()} ({s.pct}%)</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="glass-card" style={{ padding: 24 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, gap: 12, flexWrap: 'wrap' }}>
+            <span className="section-label">Sector Exposure</span>
+            {sectorData[0]?.isRisk && (
+              <div style={{
+                display: 'flex', alignItems: 'center', gap: 4, padding: '2px 8px', borderRadius: 4,
+                background: 'var(--danger-soft)', border: '1px solid color-mix(in srgb, var(--danger) 30%, transparent)'
+              }}>
+                <span className="material-symbols-outlined" style={{ fontSize: 14, color: 'var(--error)' }}>warning</span>
+                <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--error)', textTransform: 'uppercase' }}>
+                  Diversification Warning: {sectorData[0].sector} Over 40% ({sectorData[0].pct}%)
+                </span>
+              </div>
+            )}
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            {sectorData.map(s => (
+              <div key={s.sector}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                  <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--on-surface-variant)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{s.sector}</span>
+                  <span style={{ fontSize: 11, fontWeight: 700, color: s.isRisk ? 'var(--tertiary)' : 'var(--on-surface-variant)' }}>{s.pct}%</span>
+                </div>
+                <div className="progress-track" style={{ height: 8 }}>
+                  <div className="progress-fill" style={{ transform: `scaleX(${s.pct / 100})`, background: sectorColor(s.sector) }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Sample backtest + 1-year projection */}
+      {chart && metrics && (
+        <section className="glass-card" style={{ padding: 24 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24, gap: 12, flexWrap: 'wrap' }}>
+            <div>
+              <p className="section-label" style={{ marginBottom: 4 }}>Sample Backtest &amp; 1-Year Projection</p>
+              <p style={{ fontSize: 14, color: 'var(--on-surface-variant)' }}>
+                Last {HISTORY_DAYS} days of the seeded sample price series, then growth at the portfolio's expected return
+                (${chart.last.toFixed(1)}M → ${chart.end.toFixed(1)}M).
               </p>
             </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span style={{ width: 12, height: 2, background: 'var(--primary)', display: 'inline-block' }} />
+                <span style={{ fontSize: 10, color: 'var(--on-surface-variant)', textTransform: 'uppercase' }}>Sample</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span style={{ width: 12, height: 0, display: 'inline-block', borderTop: '2px dashed var(--tertiary)' }} />
+                <span style={{ fontSize: 10, color: 'var(--on-surface-variant)', textTransform: 'uppercase' }}>Projected</span>
+              </div>
+            </div>
+          </div>
+
+          <div style={{ height: 200, position: 'relative', width: '100%' }}>
+            <svg width="100%" height="100%" viewBox="0 0 1000 200" preserveAspectRatio="none" role="img"
+              aria-label={`Portfolio value: sample history then projection from $${chart.last.toFixed(1)}M to $${chart.end.toFixed(1)}M`}>
+              <path d={chart.area} style={{ fill: 'var(--brand)', opacity: 0.08 }} />
+              <path key={`h${chart.histPath.length}${chart.last}`} className="draw-in" pathLength={1} d={chart.histPath} fill="none" style={{ stroke: 'var(--brand)' }} strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
+              <path d={chart.projPath} fill="none" style={{ stroke: 'var(--warning)' }} strokeWidth="2" strokeDasharray="6,4" vectorEffect="non-scaling-stroke" />
+            </svg>
+          </div>
+          {/* Labels sit at their real x positions: today is after HISTORY_DAYS of HISTORY_DAYS + FORECAST_DAYS. */}
+          <div style={{ position: 'relative', height: 16, marginTop: 8, fontFamily: 'JetBrains Mono', fontSize: 10, color: 'var(--on-surface-variant)', textTransform: 'uppercase' }}>
+            {[
+              { at: 0, label: `−${HISTORY_DAYS} days`, proj: false },
+              { at: (HISTORY_DAYS - 1) / (HISTORY_DAYS + FORECAST_DAYS - 1), label: 'Today', proj: false },
+              { at: (HISTORY_DAYS - 1 + FORECAST_DAYS / 2) / (HISTORY_DAYS + FORECAST_DAYS - 1), label: '+6 mo', proj: true },
+              { at: 1, label: '+12 mo', proj: true },
+            ].map(l => (
+              <span key={l.label} style={{
+                position: 'absolute', left: `${l.at * 100}%`, whiteSpace: 'nowrap',
+                transform: l.at === 0 ? 'none' : l.at === 1 ? 'translateX(-100%)' : 'translateX(-50%)',
+                color: l.proj ? 'var(--tertiary)' : undefined,
+              }}>{l.label}</span>
+            ))}
+          </div>
+
+          <div className="rsp-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 24, marginTop: 24, paddingTop: 24, borderTop: '1px solid var(--outline-variant)' }}>
+            {[
+              { icon: 'rocket_launch', color: 'var(--primary)', bg: 'var(--brand-soft)', label: 'Sharpe Ratio', value: `${metrics.sharpe.toFixed(2)} (sample, rf = 0)` },
+              { icon: 'bolt', color: 'var(--warning-text)', bg: 'var(--warning-soft)', label: 'Max Drawdown', value: `−${(metrics.maxDrawdown * 100).toFixed(1)}% (sample, 3 years)` },
+              {
+                icon: 'hub', color: 'var(--success-text)', bg: 'var(--success-soft)', label: 'Avg. Correlation',
+                value: metrics.avgCorrelation === null ? 'n/a (one asset)' : `${metrics.avgCorrelation.toFixed(2)} between daily returns`,
+              },
+            ].map(item => (
+              <div key={item.label} style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+                <div style={{ padding: 8, background: item.bg, borderRadius: 8 }}>
+                  <span className="material-symbols-outlined" style={{ color: item.color, fontSize: 20 }}>{item.icon}</span>
+                </div>
+                <div>
+                  <p style={{ fontSize: 11, fontWeight: 700, color: 'var(--on-surface)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{item.label}</p>
+                  <p style={{ fontFamily: 'JetBrains Mono', fontSize: 14, color: 'var(--on-surface-variant)', marginTop: 2 }}>{item.value}</p>
+                </div>
+              </div>
+            ))}
           </div>
         </section>
-
-        {/* Live Market Prices Table */}
-        <section style={{
-          background: 'var(--surface-container)',
-          border: '1px solid var(--outline-variant)',
-          borderRadius: 12, overflow: 'hidden', flex: 1
-        }}>
-          {/* Table Header */}
-          <div style={{
-            display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-            padding: '14px 20px',
-            borderBottom: '1px solid var(--outline-variant)'
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--on-surface)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                Live Market Prices
-              </span>
-              <span style={{
-                padding: '2px 10px', borderRadius: 4,
-                background: isMarketOpen ? (connectionState === 'Live' ? 'rgba(16,185,129,0.15)' : 'rgba(255,185,95,0.15)') : 'rgba(255,180,171,0.15)',
-                color: isMarketOpen ? (connectionState === 'Live' ? '#34d399' : '#ffb95f') : '#ffb4ab',
-                fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em'
-              }}>
-                {displayLabel}
-              </span>
-            </div>
-            <button onClick={handleRefresh} className="btn btn-ghost" style={{ padding: '4px 12px', fontSize: 11 }}>
-              <span className="material-symbols-outlined" style={{ fontSize: 16 }}>refresh</span>
-              Refresh
-            </button>
-          </div>
-
-          {/* Table */}
-          <div style={{ overflowX: 'auto' }}>
-            <table className="data-table" style={{ width: '100%' }}>
-              <thead>
-                <tr>
-                  <th style={{ width: 100, paddingLeft: 20 }}>TICKER</th>
-                  <th>NAME</th>
-                  <th style={{ textAlign: 'right' }}>PRICE</th>
-                  <th style={{ textAlign: 'right' }}>DAY CHANGE</th>
-                  <th style={{ textAlign: 'right' }}>MARKET CAP</th>
-                  <th style={{ textAlign: 'right' }}>VOLUME</th>
-                  <th style={{ textAlign: 'right', paddingRight: 20, minWidth: 160 }}>52W RANGE</th>
-                </tr>
-              </thead>
-              <tbody>
-                {SYMBOLS.map(sym => {
-                  const q = quotes[sym];
-                  const meta = STOCK_META[sym];
-                  const price = q ? q.price.toFixed(2) : '—';
-                  const changePct = q ? q.changePercent.toFixed(2) : '0.00';
-                  const isUp = q ? q.changePercent >= 0 : true;
-                  const currentPrice = q ? q.price : 0;
-
-                  // 52W range bar
-                  const low = meta.low52;
-                  const high = meta.high52;
-                  const range = high - low;
-                  const pctInRange = range > 0 ? Math.max(0, Math.min(100, ((currentPrice - low) / range) * 100)) : 50;
-
-                  return (
-                    <tr key={sym}>
-                      <td style={{ paddingLeft: 20 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <span style={{
-                            width: 6, height: 6, borderRadius: '50%',
-                            background: isUp ? '#34d399' : '#ffb4ab',
-                            display: 'inline-block', flexShrink: 0
-                          }} />
-                          <span style={{
-                            fontFamily: 'JetBrains Mono', fontSize: 13, fontWeight: 700,
-                            color: 'var(--on-surface)',
-                            background: 'var(--surface-highest)',
-                            padding: '3px 8px', borderRadius: 4
-                          }}>{sym}</span>
-                        </div>
-                      </td>
-                      <td style={{ fontSize: 13, color: 'var(--on-surface-variant)' }}>{meta.name}</td>
-                      <td style={{ textAlign: 'right' }}>
-                        <span style={{ fontFamily: 'JetBrains Mono', fontSize: 14, fontWeight: 700, color: 'var(--on-surface)' }}>
-                          ${price}
-                        </span>
-                      </td>
-                      <td style={{ textAlign: 'right' }}>
-                        <span style={{
-                          fontFamily: 'JetBrains Mono', fontSize: 13, fontWeight: 600,
-                          color: isUp ? '#34d399' : '#ffb4ab'
-                        }}>
-                          {isUp ? '▲' : '▼'} {Math.abs(parseFloat(changePct)).toFixed(2)}%
-                        </span>
-                      </td>
-                      <td style={{ textAlign: 'right' }}>
-                        <span style={{ fontFamily: 'JetBrains Mono', fontSize: 13, color: 'var(--on-surface-variant)' }}>
-                          {q ? meta.marketCap : '$0'}
-                        </span>
-                      </td>
-                      <td style={{ textAlign: 'right' }}>
-                        <span style={{ fontFamily: 'JetBrains Mono', fontSize: 13, color: 'var(--on-surface-variant)' }}>
-                          {q ? meta.volume : '0.0M'}
-                        </span>
-                      </td>
-                      <td style={{ textAlign: 'right', paddingRight: 20 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'flex-end' }}>
-                          <span style={{ fontFamily: 'JetBrains Mono', fontSize: 10, color: 'var(--on-surface-variant)' }}>
-                            ${low.toFixed(2)}
-                          </span>
-                          <div style={{
-                            width: 60, height: 4, borderRadius: 999,
-                            background: 'var(--surface-highest)', position: 'relative', flexShrink: 0
-                          }}>
-                            <div style={{
-                              position: 'absolute', left: 0, top: 0, height: '100%',
-                              width: `${pctInRange}%`, borderRadius: 999,
-                              background: `linear-gradient(90deg, #34d399, ${pctInRange > 70 ? '#ffb95f' : '#34d399'})`
-                            }} />
-                          </div>
-                          <span style={{ fontFamily: 'JetBrains Mono', fontSize: 10, color: 'var(--on-surface-variant)' }}>
-                            ${high.toFixed(2)}
-                          </span>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Footer status */}
-          {lastUpdated && (
-            <div style={{
-              padding: '8px 20px',
-              borderTop: '1px solid var(--outline-variant)',
-              display: 'flex', alignItems: 'center', gap: 8
-            }}>
-              <span className={connectionState === 'Live' ? 'animate-pulse-gold' : ''} style={{
-                width: 6, height: 6, borderRadius: '50%',
-                background: isMarketOpen ? (connectionState === 'Live' ? '#34d399' : '#ffb95f') : '#ffb4ab',
-                display: 'inline-block'
-              }} />
-              <span style={{ fontFamily: 'JetBrains Mono', fontSize: 10, color: 'var(--on-surface-variant)', textTransform: 'uppercase' }}>
-                {displayLabel} • Updated {lastUpdated.toLocaleTimeString()}
-              </span>
-            </div>
-          )}
-        </section>
-
-      </div>
+      )}
     </div>
   );
 }

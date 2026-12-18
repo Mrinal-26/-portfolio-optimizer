@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-13T00:00:00Z",
+  "title": "Design System: Forex Arbitrage & Portfolio Engine",
+  "extensions": {
+    "colorMeta": {
+      "ledger-indigo": { "role": "primary", "displayName": "Ledger Indigo", "canonical": "#4F46E5", "tonalRamp": ["#1E1B4B", "#312E81", "#3730A3", "#4338CA", "#4F46E5", "#818CF8", "#C7D2FE", "#EEF2FF"] },
+      "profit-emerald": { "role": "secondary", "displayName": "Profit Emerald", "canonical": "#10B981", "tonalRamp": ["#022C22", "#064E3B", "#065F46", "#047857", "#10B981", "#6EE7B7", "#A7F3D0", "#ECFDF5"] },
+      "loss-rose": { "role": "secondary", "displayName": "Loss Rose", "canonical": "#F43F5E", "tonalRamp": ["#4C0519", "#881337", "#9F1239", "#BE123C", "#F43F5E", "#FDA4AF", "#FECDD3", "#FFF1F2"] },
+      "risk-amber": { "role": "secondary", "displayName": "Risk Amber", "canonical": "#F59E0B", "tonalRamp": ["#451A03", "#78350F", "#92400E", "#A44A07", "#F59E0B", "#FCD34D", "#FDE68A", "#FFFBEB"] },
+      "info-sky": { "role": "secondary", "displayName": "Info Sky", "canonical": "#0EA5E9", "tonalRamp": ["#082F49", "#0C4A6E", "#075985", "#0369A1", "#0EA5E9", "#7DD3FC", "#BAE6FD", "#F0F9FF"] },
+      "ink": { "role": "neutral", "displayName": "Ink", "canonical": "#0F172A", "tonalRamp": ["#0F172A", "#1E293B", "#334155", "#475569", "#5B6578", "#94A3B8", "#E2E6F0", "#F6F7FB"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Sign-in hero headline only." },
+      "headline": { "displayName": "Headline", "purpose": "Page titles." },
+      "title": { "displayName": "Title", "purpose": "Section headlines." },
+      "card-title": { "displayName": "Card title", "purpose": "Card headers." },
+      "body": { "displayName": "Body", "purpose": "Descriptions and explanations, max 72ch." },
+      "label": { "displayName": "Label", "purpose": "Uppercase section and stat labels." },
+      "stat-number": { "displayName": "Stat number", "purpose": "Headline figures, tabular." },
+      "mono": { "displayName": "Mono", "purpose": "Table cells, code, comparable numbers." }
+    },
+    "shadows": [
+      { "name": "card", "value": "0 1px 2px rgba(15,23,42,0.06), 0 8px 24px -12px rgba(15,23,42,0.16)", "purpose": "Every card (light theme)." },
+      { "name": "hover", "value": "0 2px 4px rgba(15,23,42,0.06), 0 16px 32px -14px rgba(79,70,229,0.32)", "purpose": "Clickable cards on hover." },
+      { "name": "pop", "value": "0 12px 32px -8px rgba(15,23,42,0.22)", "purpose": "Tooltips, mobile drawer." }
+    ],
+    "motion": [
+      { "name": "dur-fast", "value": "150ms", "purpose": "Press, hover, focus ring." },
+      { "name": "dur-base", "value": "220ms", "purpose": "Page enter, list moves, nav pill." },
+      { "name": "dur-slow", "value": "320ms", "purpose": "Theme cross-fade, scenario morph." },
+      { "name": "ease-out", "value": "cubic-bezier(0.2, 0.8, 0.2, 1)", "purpose": "Default for all UI motion." },
+      { "name": "ease-in-out", "value": "cubic-bezier(0.77, 0, 0.175, 1)", "purpose": "On-screen moves between two states." },
+      { "name": "ease-pop", "value": "cubic-bezier(0.34, 1.56, 0.64, 1)", "purpose": "Graph node pulse only." }
+    ],
+    "breakpoints": [
+      { "name": "tablet", "value": "1024px" },
+      { "name": "phone", "value": "640px" }
+    ]
+  },
+  "components": [
+    { "name": "Primary Button", "kind": "button", "refersTo": "button-primary", "description": "Main action on a page.", "html": "<button class=\"ds-btn-primary\">Optimize portfolio</button>", "css": ".ds-btn-primary{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border:none;border-radius:10px;font:700 14px Inter,system-ui,sans-serif;color:#fff;background:linear-gradient(135deg,#4F46E5 0%,#7C3AED 55%,#BE185D 100%);box-shadow:0 6px 18px -8px rgba(79,70,229,.6);cursor:pointer;transition:transform 150ms cubic-bezier(.2,.8,.2,1)}.ds-btn-primary:hover{filter:brightness(1.06)}.ds-btn-primary:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(79,70,229,.45)}.ds-btn-primary:active{transform:scale(.97)}" },
+    { "name": "Outline Button", "kind": "button", "refersTo": "button-outline", "description": "Secondary action.", "html": "<button class=\"ds-btn-outline\">Reset</button>", "css": ".ds-btn-outline{padding:10px 20px;border-radius:10px;border:1.5px solid #4F46E5;background:transparent;color:#4F46E5;font:700 14px Inter,system-ui,sans-serif;cursor:pointer;transition:background-color 150ms ease,transform 150ms cubic-bezier(.2,.8,.2,1)}.ds-btn-outline:hover{background:#E0E7FF}.ds-btn-outline:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(79,70,229,.45)}.ds-btn-outline:active{transform:scale(.97)}" },
+    { "name": "Ghost Button", "kind": "button", "refersTo": "button-ghost", "description": "Tertiary action, step-player controls.", "html": "<button class=\"ds-btn-ghost\">Step</button>", "css": ".ds-btn-ghost{padding:10px 20px;border-radius:10px;border:1px solid #E2E6F0;background:#fff;color:#475569;font:700 14px Inter,system-ui,sans-serif;cursor:pointer}.ds-btn-ghost:hover{color:#0F172A;border-color:#A5A9EF}.ds-btn-ghost:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(79,70,229,.45)}.ds-btn-ghost:active{transform:scale(.97)}" },
+    { "name": "Stat Card", "kind": "card", "refersTo": "stat-card", "description": "Headline figure; a dot before the label carries its meaning colour.", "html": "<div class=\"ds-stat\"><span class=\"ds-stat-label\">Expected return</span><span class=\"ds-stat-value\">+12.4%</span></div>", "css": ".ds-stat{position:relative;display:flex;flex-direction:column;justify-content:space-between;height:128px;width:240px;padding:16px 18px;background:#fff;border-radius:16px;box-shadow:0 1px 2px rgba(15,23,42,.06),0 8px 24px -12px rgba(15,23,42,.16);font-family:Inter,system-ui,sans-serif}.ds-stat-label{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:.05em}.ds-stat-label::before{content:'';width:8px;height:8px;border-radius:999px;background:#10B981}.ds-stat-value{font:700 30px 'JetBrains Mono',monospace;color:#0F172A;letter-spacing:-.02em;font-variant-numeric:tabular-nums}" },
+    { "name": "Status Badges", "kind": "chip", "refersTo": "badge-profit", "description": "Profit / loss / risk badges on soft tints.", "html": "<span class=\"ds-badge ds-g\">Profit</span> <span class=\"ds-badge ds-r\">Loss</span> <span class=\"ds-badge ds-a\">Risk</span>", "css": ".ds-badge{display:inline-flex;padding:3px 9px;border-radius:999px;font:700 10.5px Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.05em}.ds-g{background:#D1FAE5;color:#047857}.ds-r{background:#FFE4E6;color:#BE123C}.ds-a{background:#FEF3C7;color:#A44A07}" },
+    { "name": "Nav Item", "kind": "nav", "refersTo": "nav-item-active", "description": "Rail item; active sits on a unit-tinted pill.", "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item ds-active\" href=\"#\">Arbitrage Detector</a><a class=\"ds-nav-item\" href=\"#\">Pattern Scanner</a></nav>", "css": ".ds-nav{display:flex;flex-direction:column;gap:2px;width:240px;padding:8px;background:#EEF0FB;font-family:Inter,system-ui,sans-serif}.ds-nav-item{display:flex;align-items:center;height:40px;padding:0 14px 0 20px;border-radius:10px;color:#475569;font-size:14px;font-weight:600;text-decoration:none}.ds-nav-item:hover{color:#0F172A;background:rgba(255,255,255,.55)}.ds-nav-item:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(79,70,229,.45)}.ds-active{background:#E0E7FF;color:#0F172A}" }
+  ],
+  "narrative": {
+    "northStar": "The Glass Trading Desk",
+    "overview": "A bright, clean desk where every number shows its working. The investor sits at a well-lit surface of white cards on a pale mist background; nothing competes with the figures. Brand lives in one place only, an indigo → violet → pink gradient on the logo, the sign-in hero and primary actions, so the rest of the desk can stay quiet and let meaning-colours speak.",
+    "keyCharacteristics": [
+      "Light by default; dark theme is a selected palette, not an inversion.",
+      "One gradient, brand area only.",
+      "Every accent has a fill shade and a darker text shade (AA on its surface).",
+      "Mono, tabular figures for every number the user compares.",
+      "Motion ≤ 300 ms for UI, honours `prefers-reduced-motion`."
+    ],
+    "rules": [
+      { "name": "The Meaning-Only Rule", "body": "A colour that is not the brand must mean profit, loss, risk, information, a sector or a syllabus unit. If it means nothing, it is ink or hairline.", "section": "colors" },
+      { "name": "The Two-Shade Rule", "body": "Fills use the bright shade; any text in that colour uses its `-text` shade. Never set text in a fill shade.", "section": "colors" },
+      { "name": "The One Gradient Rule", "body": "The brand gradient appears on the logo, the sign-in hero and primary buttons, nowhere else, and never on text.", "section": "colors" },
+      { "name": "The Only-Clickable-Lifts Rule", "body": "A card lifts 2px on hover only if clicking it does something.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do use the `-text` shade (e.g. #047857) for coloured text and the fill shade (#10B981) only for marks and fills.",
+      "Do show status with an icon or label as well as colour.",
+      "Do set every comparable number in JetBrains Mono with tabular figures.",
+      "Do animate only transform, opacity, colour and SVG stroke; keep UI motion ≤ 300 ms with `cubic-bezier(0.2, 0.8, 0.2, 1)`.",
+      "Do start count-ups and morphs from the value currently on screen."
+    ],
+    "donts": [
+      "Don't put the brand gradient on text, cards or charts.",
+      "Don't use unit colours as a data series; they are identity chips only.",
+      "Don't add looping or decorative animation.",
+      "Don't lift static cards on hover.",
+      "Don't reuse status colours (emerald, rose, amber) for categories."
+    ]
+  }
+}

@@ -124,35 +124,45 @@ object PortfolioOptimizerEngine {
             )
         }
 
-        // Step 2: 2D Dynamic Programming matrix (Constraints = Budget x Filtered Assets)
-        // Rows (Y) represent filtered assets (0..n). Columns (X) represent budget levels (0..budget).
-        // dp[i][w] contains the max expected return from the first `i` assets within budget limit `w`
-        val dp = Array(n + 1) { DoubleArray(budget + 1) { 0.0 } }
+        if (riskLimit < 0) {
+            return OptimizationResult(emptyList(), 0, budget, 0.0, 0.0, 0, 0.0, false, emptyMap())
+        }
+
+        // Step 2: 0/1 Knapsack with two capacities (budget AND risk).
+        //   value(i)    = expectedReturn_i * cost_i   (profit, not the raw return rate)
+        //   dp[i][w][r] = max profit using the first i assets with total cost <= w and total risk <= r
+        //   dp[i][w][r] = max(dp[i-1][w][r], dp[i-1][w-cost_i][r-risk_i] + value(i))
+        // Complexity: O(n · B · R) time and O(n · B · R) space.
+        val dp = Array(n + 1) { Array(budget + 1) { DoubleArray(riskLimit + 1) } }
 
         for (i in 1..n) {
-            val cost = filtered[i - 1].cost
-            val expectedReturnVal = filtered[i - 1].expectedReturn
+            val asset = filtered[i - 1]
+            val cost = asset.cost
+            val risk = asset.risk
+            val value = asset.expectedReturn * asset.cost
 
             for (w in 0..budget) {
-                if (cost <= w) {
-                    val includeVal = dp[i - 1][w - cost] + expectedReturnVal
-                    val excludeVal = dp[i - 1][w]
-                    dp[i][w] = maxOf(includeVal, excludeVal)
-                } else {
-                    dp[i][w] = dp[i - 1][w]
+                for (r in 0..riskLimit) {
+                    var best = dp[i - 1][w][r]
+                    if (cost <= w && risk <= r) {
+                        val take = dp[i - 1][w - cost][r - risk] + value
+                        if (take > best) best = take
+                    }
+                    dp[i][w][r] = best
                 }
             }
         }
 
-        // Step 3: Backtracking logic to isolate specific assets chosen
+        // Step 3: Backtrack from dp[n][budget][riskLimit]
         val selected = mutableListOf<Asset>()
-        var currBudget = budget
+        var w = budget
+        var r = riskLimit
         for (i in n downTo 1) {
-            val cost = filtered[i - 1].cost
-            // If selecting this item increased yield compared to previous row step
-            if (cost <= currBudget && (dp[i][currBudget] - dp[i - 1][currBudget] > 1e-9)) {
-                selected.add(filtered[i - 1])
-                currBudget -= cost
+            if (dp[i][w][r] - dp[i - 1][w][r] > 1e-9) {
+                val asset = filtered[i - 1]
+                selected.add(asset)
+                w -= asset.cost
+                r -= asset.risk
             }
         }
         selected.reverse() // Align to standard dataset order

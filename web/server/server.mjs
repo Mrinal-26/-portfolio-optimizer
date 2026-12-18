@@ -1,6 +1,5 @@
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
-import { getQuotes } from './stockApi.mjs';
 import { createReadStream, existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,7 +11,7 @@ const rootDir = path.resolve(__dirname, '..');
 const distDir = path.join(rootDir, 'dist');
 const dataDir = path.join(rootDir, 'server', 'data');
 const dbPath = process.env.DB_PATH || path.join(dataDir, 'portfolio_optimizer.db');
-const port = Number(process.env.PORT || 4174);
+const port = Number(process.env.PORT || 4173);
 const sessionDays = 7;
 
 mkdirSync(dataDir, { recursive: true });
@@ -64,6 +63,17 @@ function verifyPassword(password, storedHash, salt) {
   const b = Buffer.from(storedHash, 'hex');
   return a.length === b.length && timingSafeEqual(a, b);
 }
+
+// The sign-in form is prefilled with this demo account, so make sure it exists.
+// INSERT OR IGNORE never touches an existing account with the same email.
+function ensureDemoUser() {
+  const { hash, salt } = hashPassword('QuantAI2026');
+  db.prepare(
+    'INSERT OR IGNORE INTO users (name, email, role, password_hash, password_salt) VALUES (?, ?, ?, ?, ?)'
+  ).run('Alex Morgan', 'alex@quantai.local', 'Portfolio Analyst', hash, salt);
+}
+// Never seed a known-password account into a production database.
+if (process.env.NODE_ENV !== 'production') ensureDemoUser();
 
 function hashToken(token) {
   return createHash('sha256').update(token).digest('hex');
@@ -131,43 +141,6 @@ function validateAuthInput({ name, email, password }, requireName) {
 
 async function handleApi(req, res, url) {
   try {
-    if (req.method === 'GET' && url.pathname === '/api/stocks') {
-      try {
-        const symbols = ['AAPL', 'NVDA', 'JPM', 'BAC', 'JNJ', 'PFE', 'XOM', 'CVX'];
-        const quotes = await getQuotes(symbols);
-        return json(res, 200, { quotes });
-      } catch (err) {
-        return json(res, 500, { error: err.message });
-      }
-    }
-
-    if (req.method === 'GET' && url.pathname === '/api/stocks/stream') {
-      res.writeHead(200, {
-        'Content-Type': 'text/event-stream',
-        'Cache-Control': 'no-cache',
-        'Connection': 'keep-alive',
-      });
-
-      const symbols = ['AAPL', 'NVDA', 'JPM', 'BAC', 'JNJ', 'PFE', 'XOM', 'CVX'];
-      const sendQuotes = async () => {
-        try {
-          const quotes = await getQuotes(symbols);
-          res.write(`data: ${JSON.stringify({ quotes })}\n\n`);
-        } catch (err) {
-          res.write(`data: ${JSON.stringify({ error: err.message })}\n\n`);
-        }
-      };
-
-      await sendQuotes();
-      const intervalId = setInterval(sendQuotes, 5000);
-
-      req.on('close', () => {
-        clearInterval(intervalId);
-        res.end();
-      });
-      return;
-    }
-
     if (req.method === 'GET' && url.pathname === '/api/health') {
       return json(res, 200, { ok: true, database: dbPath });
     }
@@ -268,7 +241,7 @@ const server = createServer(async (req, res) => {
   return serveStatic(req, res, url);
 });
 
-server.listen(port, '0.0.0.0', () => {
+server.listen(port, '127.0.0.1', () => {
   console.log(`Portfolio Optimizer server running at http://127.0.0.1:${port}`);
   console.log(`SQLite database: ${dbPath}`);
 });
