@@ -3,6 +3,8 @@ import type { OptimizationResult, HealthReportResult } from '../engine/types';
 import { PortfolioOptimizerEngine } from '../engine/PortfolioOptimizer';
 import { computePortfolioMetrics } from '../engine/portfolioMetrics';
 import { sectorColor } from '../lib/sectors';
+import type { ConnectionState, LiveQuote } from '../lib/useStockData';
+import { StockTicker } from './StockTicker';
 import { CountUp } from './ui/ui';
 
 interface DashboardPageProps {
@@ -10,13 +12,24 @@ interface DashboardPageProps {
   healthReport: HealthReportResult;
   budgetConstraint: number;
   onOpenBuilder: () => void;
+  quotes: Record<string, LiveQuote>;
+  connectionState: ConnectionState;
+  lastUpdated: Date | null;
 }
 
 
 const HISTORY_DAYS = 250;
 const FORECAST_DAYS = 252;
 
-export function DashboardPage({ optimizationResult, healthReport, budgetConstraint, onOpenBuilder }: DashboardPageProps) {
+export function DashboardPage({
+  optimizationResult,
+  healthReport,
+  budgetConstraint,
+  onOpenBuilder,
+  quotes,
+  connectionState,
+  lastUpdated,
+}: DashboardPageProps) {
   const selected = optimizationResult.selectedAssets;
   const sectorData = useMemo(() => {
     const sectors = optimizationResult.sectorContributions;
@@ -74,25 +87,30 @@ export function DashboardPage({ optimizationResult, healthReport, budgetConstrai
 
   if (selected.length === 0) {
     return (
-      <div className="rsp-pad" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 20 }}>
-        <section className="glass-card" style={{ padding: 32, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 12 }}>
-          <span className="material-symbols-outlined" style={{ fontSize: 32, color: 'var(--primary)' }}>account_balance_wallet</span>
-          <h1 className="section-headline">No portfolio fits these constraints</h1>
-          <p style={{ fontSize: 14, color: 'var(--on-surface-variant)', maxWidth: '60ch' }}>
-            The knapsack found no combination of assets within a ${budgetConstraint}M budget, the risk limit and the liquidity floor.
-            Raise the budget or risk limit, lower the liquidity floor, or include more assets.
-          </p>
-          <button type="button" className="btn btn-primary" onClick={onOpenBuilder}>
-            <span className="material-symbols-outlined" aria-hidden="true">tune</span>
-            Adjust constraints
-          </button>
-        </section>
-      </div>
+      <>
+        <StockTicker quotes={quotes} connectionState={connectionState} lastUpdated={lastUpdated} />
+        <div className="rsp-pad" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 20 }}>
+          <section className="glass-card" style={{ padding: 32, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 12 }}>
+            <span className="material-symbols-outlined" style={{ fontSize: 32, color: 'var(--primary)' }}>account_balance_wallet</span>
+            <h1 className="section-headline">No portfolio fits these constraints</h1>
+            <p style={{ fontSize: 14, color: 'var(--on-surface-variant)', maxWidth: '60ch' }}>
+              The knapsack found no combination of assets within a ${budgetConstraint}M budget, the risk limit and the liquidity floor.
+              Raise the budget or risk limit, lower the liquidity floor, or include more assets.
+            </p>
+            <button type="button" className="btn btn-primary" onClick={onOpenBuilder}>
+              <span className="material-symbols-outlined" aria-hidden="true">tune</span>
+              Adjust constraints
+            </button>
+          </section>
+        </div>
+      </>
     );
   }
 
   return (
-    <div className="rsp-pad" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 20 }}>
+    <>
+      <StockTicker quotes={quotes} connectionState={connectionState} lastUpdated={lastUpdated} />
+      <div className="rsp-pad" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 20 }}>
       {/* Hero Header */}
       <section style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
         <div>
@@ -297,6 +315,7 @@ export function DashboardPage({ optimizationResult, healthReport, budgetConstrai
           </div>
         </section>
       )}
-    </div>
+      </div>
+    </>
   );
 }

@@ -285,6 +285,157 @@ body {
 }
 
 /* ============================================
+   Live Stock Ticker (flush below topbar on Dashboard)
+   ============================================ */
+@keyframes ticker-scroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+@keyframes ticker-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+.ticker-bar {
+  position: relative;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  background: var(--card-bg);
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+  user-select: none;
+}
+
+.ticker-status {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+  height: 100%;
+  padding: 0 12px 0 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  background: var(--card-bg);
+  border-right: 1px solid var(--border);
+  color: var(--ink-2);
+}
+.ticker-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink-3);
+}
+.ticker-status.is-live { color: var(--success-text); }
+.ticker-status.is-live .ticker-dot {
+  background: var(--success);
+  animation: ticker-pulse 1.8s ease-in-out infinite;
+}
+.ticker-status.is-simulated { color: var(--brand-text); }
+.ticker-status.is-simulated .ticker-dot {
+  background: var(--brand);
+  animation: ticker-pulse 2.2s ease-in-out infinite;
+}
+.ticker-status.is-connecting { color: var(--warning-text); }
+.ticker-status.is-connecting .ticker-dot { background: var(--warning); }
+.ticker-status.is-offline { color: var(--danger-text); }
+.ticker-status.is-offline .ticker-dot { background: var(--danger); }
+
+.ticker-viewport {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
+}
+
+.ticker-track {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  will-change: transform;
+  animation: ticker-scroll 42s linear infinite;
+}
+
+.ticker-bar:hover .ticker-track,
+.ticker-bar:focus-within .ticker-track {
+  animation-play-state: paused;
+}
+
+.ticker-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 28px;
+  padding: 0 28px 0 0;
+  white-space: nowrap;
+}
+
+.ticker-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: default;
+}
+.ticker-sym {
+  color: var(--brand-text);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.ticker-price {
+  color: var(--ink);
+}
+.ticker-chg.up {
+  color: var(--success-text);
+}
+.ticker-chg.down {
+  color: var(--danger-text);
+}
+
+.ticker-empty {
+  padding: 0 18px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.ticker-pause-badge {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+  height: 100%;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--warning-text);
+  background: var(--warning-soft);
+  border-left: 1px solid var(--border);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-fast) ease;
+}
+.ticker-bar:hover .ticker-pause-badge,
+.ticker-bar:focus-within .ticker-pause-badge {
+  opacity: 1;
+}
+
+/* ============================================
    Page entrance + card stagger (one entrance per page)
    ============================================ */
 @keyframes page-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
@@ -792,4 +943,6 @@ details.dp-view[open] > summary .chev { transform: rotate(90deg); }
     animation-duration: 1ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important;
     transition-duration: 1ms !important; transition-delay: 0ms !important;
   }
+  .ticker-viewport { overflow-x: auto; }
+  .ticker-track { animation: none !important; transform: none !important; }
 }

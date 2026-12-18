@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes, pbkdf2Sync, timingSafeEqual, createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
+import { DEFAULT_SYMBOLS, getQuotes } from './stockApi.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
@@ -141,6 +142,44 @@ function validateAuthInput({ name, email, password }, requireName) {
 
 async function handleApi(req, res, url) {
   try {
+    if (req.method === 'GET' && url.pathname === '/api/stocks') {
+      const quotes = await getQuotes(DEFAULT_SYMBOLS);
+      return json(res, 200, { quotes });
+    }
+
+    if (req.method === 'GET' && url.pathname === '/api/stocks/stream') {
+      res.writeHead(200, {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-cache, no-transform',
+        'Connection': 'keep-alive',
+      });
+
+      const sendQuotes = async () => {
+        if (res.writableEnded) return;
+        try {
+          const quotes = await getQuotes(DEFAULT_SYMBOLS);
+          if (!res.writableEnded) {
+            res.write(`data: ${JSON.stringify({ quotes })}\n\n`);
+          }
+        } catch (err) {
+          if (!res.writableEnded) {
+            res.write(`data: ${JSON.stringify({ error: err instanceof Error ? err.message : 'Stock stream error' })}\n\n`);
+          }
+        }
+      };
+
+      await sendQuotes();
+      const intervalId = setInterval(() => {
+        void sendQuotes();
+      }, 5000);
+
+      req.on('close', () => {
+        clearInterval(intervalId);
+        if (!res.writableEnded) res.end();
+      });
+      return;
+    }
+
     if (req.method === 'GET' && url.pathname === '/api/health') {
       return json(res, 200, { ok: true, database: dbPath });
     }

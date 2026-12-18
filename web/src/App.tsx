@@ -17,6 +17,7 @@ import { AlgorithmMapPage } from './components/AlgorithmMapPage';
 import { AuthPage } from './components/AuthPage';
 import type { AuthSession } from './lib/auth';
 import { clearStoredSession, loadStoredSession, logout, saveSession } from './lib/auth';
+import { useStockData } from './lib/useStockData';
 
 const PROFILE_CONSTRAINTS: Partial<Record<InvestorProfile, { budget: number; risk: number; liquidity: number }>> = {
   Conservative: { budget: 50, risk: 10, liquidity: 8 },
@@ -34,6 +35,7 @@ function App() {
   const [investorProfile, setInvestorProfile] = useState<InvestorProfile>('Moderate');
   const [excludedAssets, setExcludedAssets] = useState<Set<string>>(() => new Set());
   const [scenario] = useState<Scenario>('Normal');
+  const { quotes, connectionState, lastUpdated } = useStockData(Boolean(session));
 
   // Sync investor profile → constraints
   const handleProfileChange = (profile: InvestorProfile) => {
@@ -109,6 +111,9 @@ function App() {
             healthReport={healthReport}
             budgetConstraint={budgetConstraint}
             onOpenBuilder={() => setActivePage('builder')}
+            quotes={quotes}
+            connectionState={connectionState}
+            lastUpdated={lastUpdated}
           />
         );
       case 'builder':
